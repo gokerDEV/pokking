@@ -5,7 +5,7 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-111113.svg)](https://github.com/gokerDEV/game/blob/master/LICENSE)
 [![Engine: @goker/game](https://img.shields.io/badge/engine-%40goker%2Fgame-111113.svg)](https://github.com/gokerDEV/game)
 
-# pokking
+# POKKING
 
 2D playable cartoon, modular character lab, and browser WebM story studio built on [`@goker/game`](https://github.com/gokerDEV/game).
 

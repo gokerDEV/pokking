@@ -2,21 +2,152 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  color-scheme: light;
+  /* Dreamy warm creamy light palette (zero cold #ffffff anywhere) */
+  --bg: #faf4e8;
+  --header-bg: rgba(250, 244, 232, 0.88);
+  --footer-bg: rgba(244, 236, 221, 0.92);
+  --surface: #f4ecdd;
+  --surface-elevated: #fff9ee;
+  --surface-inset: #efe5d3;
+  --border: #dfd3bd;
+  --border-strong: #c8b89d;
+  --grid-line: rgba(28, 25, 23, 0.1);
+  --grid-dot: rgba(28, 25, 23, 0.3);
+  --text: #1c1917;
+  --text-strong: #141210;
+  --muted: #645c52;
+  --cream: #fff8eb;
+  --btn-primary-bg: #1c1917;
+  --btn-primary-fg: #fff8eb;
+  --btn-primary-hover: #302b27;
+  --accent: #ea433e;
+  --accent-hover: #d83732;
+  --accent-fg: #fff8eb;
+  --accent-soft: rgba(234, 67, 62, 0.12);
+  --accent-border: rgba(234, 67, 62, 0.35);
+  --accent-text: #c2302b;
+  --intro-bg: #ea433e;
+  --intro-text: #fff8eb;
+  --intro-text-muted: rgba(255, 248, 235, 0.86);
+  --intro-line: rgba(255, 248, 235, 0.28);
+  --intro-btn-bg: #fff8eb;
+  --intro-btn-fg: #d63530;
+}
+
+html.dark {
+  color-scheme: dark;
+  --bg: #111113;
+  --header-bg: rgba(17, 17, 19, 0.86);
+  --footer-bg: rgba(17, 17, 19, 0.92);
+  --surface: #17171a;
+  --surface-elevated: #1c1c20;
+  --surface-inset: #131316;
+  --border: #2a292d;
+  --border-strong: #3d3b42;
+  --grid-line: rgba(255, 248, 235, 0.085);
+  --grid-dot: rgba(255, 248, 235, 0.28);
+  --text: #f5eedf;
+  --text-strong: #fff8eb;
+  --muted: #a39b8e;
+  --cream: #fff8eb;
+  --btn-primary-bg: #fff8eb;
+  --btn-primary-fg: #141210;
+  --btn-primary-hover: #f3e7d1;
+  --accent: #f2b749;
+  --accent-hover: #f6c86b;
+  --accent-fg: #141210;
+  --accent-soft: rgba(242, 183, 73, 0.13);
+  --accent-border: rgba(242, 183, 73, 0.38);
+  --accent-text: #f4c76b;
+  --intro-bg: #111113;
+  --intro-text: #fff8eb;
+  --intro-text-muted: #c2b8a8;
+  --intro-line: rgba(255, 248, 235, 0.14);
+  --intro-btn-bg: #fff8eb;
+  --intro-btn-fg: #ea433e;
+}
+
 @layer base {
   html {
     font-family: "Outfit", system-ui, -apple-system, sans-serif;
+    background-color: var(--bg);
+    color: var(--text);
   }
 
   body {
     margin: 0;
     min-height: 100vh;
+    background-color: var(--bg);
+    color: var(--text);
   }
+}
+
+/* ui.goker.dev Blueprint Rails & Circular Intersection Dots */
+.frame-band {
+  border-bottom: 1px solid var(--grid-line);
+}
+
+.frame-band-top {
+  border-top: 1px solid var(--grid-line);
+}
+
+.frame-inner {
+  position: relative;
+  width: min(1240px, calc(100% - 24px));
+  margin-inline: auto;
+  border-inline: 1px solid var(--grid-line);
+}
+
+.frame-inner.has-dots::before,
+.frame-inner.has-dots::after {
+  content: "";
+  position: absolute;
+  bottom: -4px;
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--bg);
+  border: 1px solid var(--grid-dot);
+  pointer-events: none;
+  z-index: 5;
+}
+
+.frame-inner.has-dots::before {
+  left: -4px;
+}
+
+.frame-inner.has-dots::after {
+  right: -4px;
+}
+
+.frame-inner.has-top-dots::before,
+.frame-inner.has-top-dots::after {
+  content: "";
+  position: absolute;
+  top: -4px;
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--bg);
+  border: 1px solid var(--grid-dot);
+  pointer-events: none;
+  z-index: 5;
+}
+
+.frame-inner.has-top-dots::before {
+  left: -4px;
+}
+
+.frame-inner.has-top-dots::after {
+  right: -4px;
 }
 
 .studio-dot-grid {
   background-image: radial-gradient(
     circle at 1px 1px,
-    rgba(161, 161, 170, 0.22) 1px,
+    var(--grid-dot) 1px,
     transparent 0
   );
   background-size: 18px 18px;

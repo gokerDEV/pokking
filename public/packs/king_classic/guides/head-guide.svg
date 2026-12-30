@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="76" viewBox="0 0 640 76">
+        <rect x="1" y="1" width="78" height="74" fill="#fafafa" stroke="#a1a1aa" stroke-dasharray="3 3"/>
+        <text x="40" y="70" text-anchor="middle" font-family="monospace" font-size="9" fill="#52525b">0:idle</text>
+      
+        <rect x="81" y="1" width="78" height="74" fill="#f4f4f5" stroke="#a1a1aa" stroke-dasharray="3 3"/>
+        <text x="120" y="70" text-anchor="middle" font-family="monospace" font-size="9" fill="#52525b">1:blink</text>
+      
+        <rect x="161" y="1" width="78" height="74" fill="#fafafa" stroke="#a1a1aa" stroke-dasharray="3 3"/>
+        <text x="200" y="70" text-anchor="middle" font-family="monospace" font-size="9" fill="#52525b">2:talk1</text>
+      
+        <rect x="241" y="1" width="78" height="74" fill="#f4f4f5" stroke="#a1a1aa" stroke-dasharray="3 3"/>
+        <text x="280" y="70" text-anchor="middle" font-family="monospace" font-size="9" fill="#52525b">3:talk2</text>
+      
+        <rect x="321" y="1" width="78" height="74" fill="#fafafa" stroke="#a1a1aa" stroke-dasharray="3 3"/>
+        <text x="360" y="70" text-anchor="middle" font-family="monospace" font-size="9" fill="#52525b">4:grin</text>
+      
+        <rect x="401" y="1" width="78" height="74" fill="#f4f4f5" stroke="#a1a1aa" stroke-dasharray="3 3"/>
+        <text x="440" y="70" text-anchor="middle" font-family="monospace" font-size="9" fill="#52525b">5:shock</text>
+      
+        <rect x="481" y="1" width="78" height="74" fill="#fafafa" stroke="#a1a1aa" stroke-dasharray="3 3"/>
+        <text x="520" y="70" text-anchor="middle" font-family="monospace" font-size="9" fill="#52525b">6:angry</text>
+      
+        <rect x="561" y="1" width="78" height="74" fill="#f4f4f5" stroke="#a1a1aa" stroke-dasharray="3 3"/>
+        <text x="600" y="70" text-anchor="middle" font-family="monospace" font-size="9" fill="#52525b">7:dizzy</text>
+      </svg>

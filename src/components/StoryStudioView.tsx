@@ -15,6 +15,7 @@ import {
 import {
   Check,
   Copy,
+  ExternalLink,
   Film,
   Pause,
   Play,
@@ -53,7 +54,7 @@ export function StoryStudioView({
     const dir = new StoryDirector({
       script: parsed.script,
       roster,
-      onEvent: (ev) => sfx.play(ev.type),
+      onEvent: (ev) => sfx.playEvent(ev),
     });
     directorRef.current = dir;
     setProgress(0);
@@ -140,7 +141,7 @@ export function StoryStudioView({
     const dir = new StoryDirector({
       script: parsed.script,
       roster,
-      onEvent: (ev) => sfx.play(ev.type),
+      onEvent: (ev) => sfx.playEvent(ev),
     });
     directorRef.current = dir;
     const ctx = canvas.getContext("2d");
@@ -186,16 +187,16 @@ export function StoryStudioView({
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_1.15fr]">
       {/* Left: POKSCRIPT v1 Editor */}
-      <div className="flex flex-col space-y-3 rounded-2xl border border-zinc-800 bg-zinc-900/50 p-4">
+      <div className="flex flex-col space-y-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="text-sm font-semibold text-zinc-100">
+          <h3 className="text-sm font-semibold text-[var(--text-strong)]">
             POKSCRIPT v1 Scenario
           </h3>
           <div className="flex flex-wrap gap-1.5 text-xs">
             <button
               type="button"
               onClick={handleInjectActiveHero}
-              className="inline-flex items-center gap-1 rounded-full border border-zinc-700 px-3 py-1 text-zinc-200 hover:bg-zinc-800"
+              className="inline-flex items-center gap-1 rounded-full border border-[var(--border)] bg-[var(--surface-elevated)] px-3 py-1 text-[var(--text)] hover:border-[var(--border-strong)]"
               title="Swap your currently selected Hero into the lead cast slot"
             >
               <UserPlus className="h-3.5 w-3.5" /> Use Active Hero ({activeHeroId})
@@ -203,15 +204,23 @@ export function StoryStudioView({
             <button
               type="button"
               onClick={handleCopyPrompt}
-              className="inline-flex items-center gap-1 rounded-full border border-zinc-700 px-3 py-1 text-zinc-200 hover:bg-zinc-800"
+              className="inline-flex items-center gap-1 rounded-full border border-[var(--border)] bg-[var(--surface-elevated)] px-3 py-1 text-[var(--text)] hover:border-[var(--border-strong)]"
             >
               {copiedPrompt ? (
-                <Check className="h-3.5 w-3.5 text-emerald-400" />
+                <Check className="h-3.5 w-3.5 text-emerald-500" />
               ) : (
                 <Copy className="h-3.5 w-3.5" />
               )}
               Copy AI Script Prompt
             </button>
+            <a
+              href="/llms.txt"
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1 rounded-full border border-[var(--border)] bg-[var(--surface-elevated)] px-3 py-1 font-mono text-[var(--text)] hover:border-[var(--border-strong)]"
+            >
+              llms.txt <ExternalLink className="h-3 w-3" />
+            </a>
           </div>
         </div>
 
@@ -223,7 +232,7 @@ export function StoryStudioView({
               const s = SAMPLE_POKSCRIPTS[e.target.value];
               if (s) setSource(s.source);
             }}
-            className="rounded-full border border-zinc-700 bg-zinc-950 px-3 py-1 text-zinc-200 outline-none"
+            className="rounded-full border border-[var(--border)] bg-[var(--surface-elevated)] px-3 py-1 text-[var(--text)] outline-none"
           >
             <option value="">Load sample skit...</option>
             {Object.entries(SAMPLE_POKSCRIPTS).map(([k, v]) => (
@@ -238,10 +247,10 @@ export function StoryStudioView({
               key={a}
               type="button"
               onClick={() => setHeaderValue("aspect", a)}
-              className={`rounded-full px-3 py-1 font-mono ${
+              className={`rounded-full px-3 py-1 font-mono transition ${
                 parsed.script.aspect === a
-                  ? "bg-amber-400 font-semibold text-zinc-950"
-                  : "border border-zinc-700 text-zinc-300 hover:bg-zinc-800"
+                  ? "bg-[var(--accent)] font-semibold text-[var(--accent-fg)]"
+                  : "border border-[var(--border)] bg-[var(--surface-elevated)] text-[var(--text)] hover:border-[var(--border-strong)]"
               }`}
             >
               {a}
@@ -251,7 +260,7 @@ export function StoryStudioView({
           <select
             value={parsed.script.realmId}
             onChange={(e) => setHeaderValue("realm", e.target.value)}
-            className="rounded-full border border-zinc-700 bg-zinc-950 px-3 py-1 text-zinc-300 outline-none"
+            className="rounded-full border border-[var(--border)] bg-[var(--surface-elevated)] px-3 py-1 text-[var(--text)] outline-none"
           >
             {Object.values(REALMS).map((r) => (
               <option key={r.id} value={r.id}>
@@ -266,11 +275,11 @@ export function StoryStudioView({
           onChange={(e) => setSource(e.target.value)}
           spellCheck={false}
           rows={18}
-          className="flex-1 rounded-xl border border-zinc-800 bg-zinc-950 p-3.5 font-mono text-xs leading-relaxed text-zinc-100 outline-none focus:border-zinc-600"
+          className="flex-1 rounded-xl border border-[var(--border)] bg-[var(--surface-elevated)] p-3.5 font-mono text-xs leading-relaxed text-[var(--text)] outline-none focus:border-[var(--border-strong)]"
         />
 
         {parsed.issues.length > 0 ? (
-          <div className="space-y-1 rounded-xl border border-red-800/70 bg-red-950/40 p-2.5 font-mono text-[11px] text-red-300">
+          <div className="space-y-1 rounded-xl border border-red-700/40 bg-red-500/10 p-2.5 font-mono text-[11px] text-red-700 dark:text-red-300">
             {parsed.issues.map((iss) => (
               <div key={`${iss.line}-${iss.message}`}>
                 Line {iss.line}: {iss.message}
@@ -278,8 +287,8 @@ export function StoryStudioView({
             ))}
           </div>
         ) : (
-          <div className="flex items-center justify-between font-mono text-[11px] text-zinc-400">
-            <span className="inline-flex items-center gap-1.5 text-emerald-400">
+          <div className="flex items-center justify-between font-mono text-[11px] text-[var(--muted)]">
+            <span className="inline-flex items-center gap-1.5 text-emerald-700 dark:text-emerald-400">
               <Sparkles className="h-3.5 w-3.5" />
               Valid POKSCRIPT ({parsed.script.cast.length} actors, {parsed.script.beats.length} beats, ~{parsed.script.totalDurationSec.toFixed(1)}s)
             </span>
@@ -290,13 +299,13 @@ export function StoryStudioView({
 
       {/* Right: Live Cartoon Stage + WebM Exporter */}
       <div className="flex flex-col space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-zinc-800 bg-zinc-900/50 px-4 py-2.5 text-xs">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-4 py-2.5 text-xs">
           <div className="flex items-center gap-2">
             <button
               type="button"
               disabled={exporting}
               onClick={() => setPlaying((p) => !p)}
-              className="inline-flex items-center gap-1.5 rounded-full bg-zinc-100 px-3.5 py-1.5 font-semibold text-zinc-950 hover:bg-white disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-full bg-[var(--btn-primary-bg)] px-3.5 py-1.5 font-semibold text-[var(--btn-primary-fg)] hover:bg-[var(--btn-primary-hover)] disabled:opacity-50"
             >
               {playing ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
               {playing ? "Pause" : "Play"}
@@ -308,7 +317,7 @@ export function StoryStudioView({
                 directorRef.current?.reset();
                 setPlaying(true);
               }}
-              className="inline-flex items-center gap-1.5 rounded-full border border-zinc-700 px-3 py-1.5 text-zinc-200 hover:bg-zinc-800 disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface-elevated)] px-3 py-1.5 text-[var(--text)] hover:border-[var(--border-strong)] disabled:opacity-50"
             >
               <RotateCcw className="h-3.5 w-3.5" /> Replay
             </button>
@@ -318,7 +327,7 @@ export function StoryStudioView({
             type="button"
             disabled={exporting || !parsed.ok}
             onClick={handleExportWebM}
-            className="inline-flex items-center gap-1.5 rounded-full bg-amber-400 px-4 py-1.5 font-semibold text-zinc-950 hover:bg-amber-300 disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-full bg-[var(--accent)] px-4 py-1.5 font-semibold text-[var(--accent-fg)] hover:bg-[var(--accent-hover)] disabled:opacity-50"
           >
             <Film className="h-3.5 w-3.5" />
             {exporting
@@ -328,20 +337,20 @@ export function StoryStudioView({
         </div>
 
         {/* Stage Frame */}
-        <div className="studio-dot-grid flex flex-1 flex-col items-center justify-center overflow-hidden rounded-2xl border border-zinc-800 bg-zinc-950/90 p-4">
+        <div className="studio-dot-grid flex flex-1 flex-col items-center justify-center overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface-inset)] p-4">
           <canvas
             ref={canvasRef}
             width={dims.width}
             height={dims.height}
-            className={`rounded-xl border border-zinc-800 bg-black shadow-2xl ${
+            className={`rounded-xl border border-[var(--border)] bg-[#111113] shadow-xl ${
               parsed.script.aspect === "9:16"
                 ? "max-h-[560px] w-auto aspect-[9/16]"
                 : "w-full aspect-video"
             }`}
           />
-          <div className="mt-3 h-1.5 w-full max-w-md overflow-hidden rounded-full bg-zinc-800">
+          <div className="mt-3 h-1.5 w-full max-w-md overflow-hidden rounded-full bg-[var(--border)]">
             <div
-              className="h-full bg-amber-400 transition-all duration-75"
+              className="h-full bg-[var(--accent)] transition-all duration-75"
               style={{ width: `${Math.round(progress * 100)}%` }}
             />
           </div>

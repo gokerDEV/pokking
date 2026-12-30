@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="608" height="36" viewBox="0 0 608 36">
+        <rect x="1" y="1" width="74" height="34" fill="#fafafa" stroke="#a1a1aa" stroke-dasharray="3 3"/>
+        <text x="38" y="30" text-anchor="middle" font-family="monospace" font-size="9" fill="#52525b">0:idle</text>
+      
+        <rect x="77" y="1" width="74" height="34" fill="#f4f4f5" stroke="#a1a1aa" stroke-dasharray="3 3"/>
+        <text x="114" y="30" text-anchor="middle" font-family="monospace" font-size="9" fill="#52525b">1:walk1</text>
+      
+        <rect x="153" y="1" width="74" height="34" fill="#fafafa" stroke="#a1a1aa" stroke-dasharray="3 3"/>
+        <text x="190" y="30" text-anchor="middle" font-family="monospace" font-size="9" fill="#52525b">2:walk2</text>
+      
+        <rect x="229" y="1" width="74" height="34" fill="#f4f4f5" stroke="#a1a1aa" stroke-dasharray="3 3"/>
+        <text x="266" y="30" text-anchor="middle" font-family="monospace" font-size="9" fill="#52525b">3:walk3</text>
+      
+        <rect x="305" y="1" width="74" height="34" fill="#fafafa" stroke="#a1a1aa" stroke-dasharray="3 3"/>
+        <text x="342" y="30" text-anchor="middle" font-family="monospace" font-size="9" fill="#52525b">4:walk4</text>
+      
+        <rect x="381" y="1" width="74" height="34" fill="#f4f4f5" stroke="#a1a1aa" stroke-dasharray="3 3"/>
+        <text x="418" y="30" text-anchor="middle" font-family="monospace" font-size="9" fill="#52525b">5:walk5</text>
+      
+        <rect x="457" y="1" width="74" height="34" fill="#fafafa" stroke="#a1a1aa" stroke-dasharray="3 3"/>
+        <text x="494" y="30" text-anchor="middle" font-family="monospace" font-size="9" fill="#52525b">6:walk6</text>
+      
+        <rect x="533" y="1" width="74" height="34" fill="#f4f4f5" stroke="#a1a1aa" stroke-dasharray="3 3"/>
+        <text x="570" y="30" text-anchor="middle" font-family="monospace" font-size="9" fill="#52525b">7:jump</text>
+      </svg>

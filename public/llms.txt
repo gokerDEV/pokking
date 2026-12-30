@@ -1,0 +1,91 @@
+# POKKING | AI Instructions & Reachable Asset Reference (llms.txt)
+
+POKKING (https://pokking.com) is a 2D playable cartoon, modular character lab, and browser WebM story studio powered by `@goker/game`.
+Give this URL (or upload a downloaded `.pok.zip` character pack) to any AI chat (Gemini, ChatGPT, Claude) so it can inspect the real default character, guides, and socket coordinates directly.
+
+---
+
+## 1. Reachable Default Character Pack & Visual Guides
+
+You can fetch and inspect every file of the canonical default character (`king_classic`) directly:
+
+- **Downloadable Full Pack (`.pok.zip`):** `/packs/king_classic/king_classic.pok.zip`
+- **Canonical Manifest (`character.json`):** `/packs/king_classic/character.json`
+- **Default Cutout Sheets (SVG):**
+  - Head (8 frames, `640x76`): `/packs/king_classic/sheets/head.svg`
+  - Torso (8 frames, `624x56`): `/packs/king_classic/sheets/torso.svg`
+  - Legs (8 frames, `608x36`): `/packs/king_classic/sheets/legs.svg`
+  - Poke Arm (8 frames, `736x52`): `/packs/king_classic/sheets/arm.svg`
+  - Prop (1 frame, `64x28`): `/packs/king_classic/sheets/prop.svg`
+- **8-Cell Alignment Guides (SVG):**
+  - Head Guide: `/packs/king_classic/guides/head-guide.svg`
+  - Torso Guide: `/packs/king_classic/guides/torso-guide.svg`
+  - Legs Guide: `/packs/king_classic/guides/legs-guide.svg`
+  - Poke Arm Guide: `/packs/king_classic/guides/arm-guide.svg`
+  - Prop Guide: `/packs/king_classic/guides/prop-guide.svg`
+
+---
+
+## 2. Portable `.pok.zip` & `.pok.json` Contract (`schemaVersion: 1`)
+
+Every Hero, Enemy, Boss, and NPC uses the exact same 4 modular parts (`head`, `torso`, `legs`, `arm`) + optional `prop`.
+Art style: bold flat-shaded Bauhaus geometric paper-cutout polygons with crisp `#fff8eb` cream sticker outlines, facing RIGHT.
+
+### Canonical 8-Frame Maps
+- `head`  (80x76/frame): `0:idle`, `1:blink`, `2:talk1`, `3:talk2`, `4:grin`, `5:shock`, `6:angry`, `7:dizzy`
+- `torso` (78x56/frame): `0:idle`, `1..6:walk sway`, `7:hurt`
+- `legs`  (76x36/frame): `0:idle`, `1..6:walk stride`, `7:jump`
+- `arm`   (92x52/frame): `0:idle`, `1:windup`, `2:POKE!`, `3:recoil`, `4:point`, `5:wave`, `6:hurt`, `7:cheer`
+- `prop`  (64x28/frame): optional item mounted to `sockets.hand`
+
+### Portable Pack Folder Structure (`.pok.zip`)
+```text
+my_character.pok.zip
+├── character.json          # PuppetSpec manifest referencing "sheets/head.png" (or .svg)
+├── sheets/
+│   ├── head.png            # 1-frame or 8-frame horizontal strip
+│   ├── torso.png
+│   ├── legs.png
+│   ├── arm.png
+│   └── prop.png            # optional
+└── guides/                 # optional labeled 8-cell reference sheets
+```
+When uploaded to Pokking Character Lab, `.pok.zip` unpacks automatically and lets the user fine-tune every part (`Offset X/Y`, `Scale`, `Remove Solid BG`) in the Stripboard.
+
+---
+
+## 3. Story & Cartoon Scripting (`POKSCRIPT v1`)
+
+Built-in cast IDs: `king_classic`, `shadow_raider`, `citadel_boss`, `princess_nova`, `cyber_pigeon` (plus any custom ID saved in Character Lab).
+Built-in realms: `skyfall-meadow`, `copper-canyon`, `foggy-pinewoods`, `amber-ruins`, `iron-bridge`, `crimson-wastes`, `obsidian-gate`, `the-citadel`.
+
+Voice-synced speech bubbles support optional `audio:/path/to/voice.mp3` — the bubble and mouth-flap stay active for the exact audio clip duration and are mixed into WebM exports!
+
+```text
+title: The Royal Poke
+aspect: 9:16
+realm: skyfall-meadow
+
+cast:
+  king: king_classic @ x:190 face:right
+  rival: shadow_raider @ x:520 face:left
+
+0.0s king enter sky
+0.8s king say "They just cannot stop poking everything." 2.2s audio:/audio/line1.mp3
+3.2s king walk right 1.0s
+4.3s king poke
+4.4s camera shake 0.35s
+4.4s rival react surprised 1.1s
+4.4s rival jump
+4.7s rival say "PERKELE!" 1.5s
+6.4s king emote cheer 1.2s
+```
+
+---
+
+## 4. MCP Server (`@goker/game/mcp`)
+Run `bun run mcp` inside `@goker/game` for native MCP tools:
+- `get_pokking_specs`
+- `validate_character`
+- `validate_story_script`
+- `create_geometric_character`

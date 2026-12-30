@@ -3,27 +3,42 @@ import {
   AI_CHARACTER_PROMPT_JSON,
   type CartoonSfx,
   FIXED_FPS,
+  PART_FRAME_LABELS,
   type PartSlot,
   type PuppetSpec,
   type SpriteAssetCache,
   buildPartGuideSvg,
   createPuppetRuntime,
   detectStripFrameCount,
+  exportCharacterPackZip,
+  exportPartStripPng,
+  importCharacterPackZip,
   removeSolidBackgroundToDataUrl,
   renderPuppet,
   validatePuppetSpec,
 } from "@goker/game";
 import {
+  Archive,
   Check,
   Copy,
   Download,
   Eraser,
+  ExternalLink,
   FlipHorizontal,
+  FolderUp,
+  ImageDown,
   Save,
   Sparkles,
   Upload,
 } from "lucide-react";
-import { type ChangeEvent, useEffect, useRef, useState } from "react";
+import {
+  type ChangeEvent,
+  type DragEvent,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 
 interface CharacterLabViewProps {
   roster: Record<string, PuppetSpec>;
@@ -37,12 +52,35 @@ interface CharacterLabViewProps {
 }
 
 const SLOTS: Array<{ id: PartSlot; label: string; hint: string }> = [
-  { id: "head", label: "Head", hint: "1 or 8 frames (idle, blink, talk x2, grin, shock, angry, dizzy)" },
-  { id: "torso", label: "Torso", hint: "1 or 8 frames (root body + neck/shoulder/hip sockets)" },
-  { id: "legs", label: "Legs", hint: "8 frames (0:idle, 1-6:walk, 7:jump)" },
-  { id: "arm", label: "Poke Arm", hint: "8 frames (0:idle, 1:windup, 2:POKE!, 3:recoil, 4:point, 5:wave, 6:hurt, 7:cheer)" },
-  { id: "prop", label: "Prop (Optional)", hint: "1 frame scepter/item mounted to arm hand socket" },
+  {
+    id: "head",
+    label: "Head",
+    hint: "1 or 8 frames (0:idle, 1:blink, 2:talk1, 3:talk2, 4:grin, 5:shock, 6:angry, 7:dizzy)",
+  },
+  {
+    id: "torso",
+    label: "Torso",
+    hint: "1 or 8 frames (root body + neck/shoulder/hip sockets)",
+  },
+  {
+    id: "legs",
+    label: "Legs",
+    hint: "8 frames (0:idle, 1-6:walk, 7:jump)",
+  },
+  {
+    id: "arm",
+    label: "Poke Arm",
+    hint: "8 frames (0:idle, 1:windup, 2:POKE!, 3:recoil, 4:point, 5:wave, 6:hurt, 7:cheer)",
+  },
+  {
+    id: "prop",
+    label: "Prop (Optional)",
+    hint: "1 frame scepter/item mounted to arm hand socket",
+  },
 ];
+
+const PREVIEW_W = 480;
+const PREVIEW_H = 310;
 
 export function CharacterLabView({
   roster,
@@ -59,12 +97,17 @@ export function CharacterLabView({
   );
   const [selectedSlot, setSelectedSlot] = useState<PartSlot>("head");
   const [showSockets, setShowSockets] = useState(false);
+  const [dragActive, setDragActive] = useState(false);
   const [speechText, setSpeechText] = useState("Poke first, ask questions later!");
   const [aiJsonInput, setAiJsonInput] = useState("");
   const [statusMsg, setStatusMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const packInputRef = useRef<HTMLInputElement | null>(null);
+  const [packDragActive, setPackDragActive] = useState(false);
+  const [exportingPack, setExportingPack] = useState(false);
   const actorRef = useRef(
     createPuppetRuntime({
       id: "preview",
@@ -90,8 +133,15 @@ export function CharacterLabView({
     void assetCache.preloadAll(urls);
   }, [draft, assetCache]);
 
-  // Live 30fps preview stage
+  // Live 30fps Retina HiDPI preview stage
   useEffect(() => {
+    const canvas = canvasRef.current;
+    if (canvas) {
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      canvas.width = Math.round(PREVIEW_W * dpr);
+      canvas.height = Math.round(PREVIEW_H * dpr);
+    }
+
     let raf = 0;
     let last = 0;
     let acc = 0;
@@ -135,10 +185,12 @@ export function CharacterLabView({
         acc -= stepMs;
       }
 
-      const ctx = canvasRef.current?.getContext("2d");
-      if (ctx) {
-        ctx.clearRect(0, 0, 480, 310);
-        // Ground line
+      const c = canvasRef.current;
+      const ctx = c?.getContext("2d");
+      if (c && ctx) {
+        const dpr = c.width / PREVIEW_W;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, PREVIEW_W, PREVIEW_H);
         ctx.fillStyle = "rgba(161, 161, 170, 0.25)";
         ctx.fillRect(36, 255, 408, 2);
         renderPuppet(ctx, actor, draft, (s) => assetCache.get(s), {
@@ -177,47 +229,66 @@ export function CharacterLabView({
     }));
   };
 
+  const applyUploadedFile = useCallback(
+    (file: File) => {
+      if (!file.type.startsWith("image/")) {
+        setStatusMsg({ ok: false, text: "Please drop a PNG, SVG, WebP, or JPG image." });
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        const dataUrl = String(reader.result);
+        const img = new Image();
+        img.onload = () => {
+          setDraft((prev) => {
+            const current = prev.parts[selectedSlot] ?? {
+              src: dataUrl,
+              frames: 1,
+              frameWidth: 80,
+              frameHeight: 76,
+              pivot: { x: 40, y: 38 },
+            };
+            const detected = detectStripFrameCount(
+              img.naturalWidth,
+              img.naturalHeight,
+              current.frameWidth,
+              current.frameHeight,
+            );
+            setStatusMsg({
+              ok: true,
+              text: `Loaded ${selectedSlot} (${img.naturalWidth}x${img.naturalHeight}, detected ${detected} frame${detected > 1 ? "s" : ""}).`,
+            });
+            return {
+              ...prev,
+              parts: {
+                ...prev.parts,
+                [selectedSlot]: {
+                  ...current,
+                  src: dataUrl,
+                  frames: detected,
+                },
+              },
+            };
+          });
+        };
+        img.src = dataUrl;
+      };
+      reader.readAsDataURL(file);
+    },
+    [selectedSlot],
+  );
+
   const handleUploadPart = (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      const dataUrl = String(reader.result);
-      const img = new Image();
-      img.onload = () => {
-        const current = draft.parts[selectedSlot] ?? {
-          src: dataUrl,
-          frames: 1,
-          frameWidth: 80,
-          frameHeight: 76,
-          pivot: { x: 40, y: 38 },
-        };
-        const detected = detectStripFrameCount(
-          img.naturalWidth,
-          img.naturalHeight,
-          current.frameWidth,
-          current.frameHeight,
-        );
-        setDraft((prev) => ({
-          ...prev,
-          parts: {
-            ...prev.parts,
-            [selectedSlot]: {
-              ...current,
-              src: dataUrl,
-              frames: detected,
-            },
-          },
-        }));
-        setStatusMsg({
-          ok: true,
-          text: `Uploaded ${selectedSlot} (${img.naturalWidth}x${img.naturalHeight}, detected ${detected} frame${detected > 1 ? "s" : ""}).`,
-        });
-      };
-      img.src = dataUrl;
-    };
-    reader.readAsDataURL(file);
+    if (file) applyUploadedFile(file);
     e.target.value = "";
+  };
+
+  const handleDropOnStrip = (e: DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    setDragActive(false);
+    const file = e.dataTransfer.files?.[0];
+    if (file) applyUploadedFile(file);
   };
 
   const handleRemoveBackground = async () => {
@@ -244,13 +315,37 @@ export function CharacterLabView({
     }
   };
 
-  const handleDownloadGuide = () => {
+  const handleDownloadCurrentSheet = async (includeGuide: boolean) => {
+    const part = draft.parts[selectedSlot];
+    if (!part) return;
+    try {
+      const blob = await exportPartStripPng({
+        src: part.src,
+        frames: part.frames,
+        frameWidth: part.frameWidth,
+        frameHeight: part.frameHeight,
+        labels: PART_FRAME_LABELS[selectedSlot],
+        includeGuide,
+        scale: 2,
+      });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `${draft.id}-${selectedSlot}${includeGuide ? "-with-guide" : "-sheet"}.png`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 3000);
+    } catch {
+      setStatusMsg({ ok: false, text: "Failed to export PNG sheet." });
+    }
+  };
+
+  const handleDownloadBlankGuide = () => {
     const svg = buildPartGuideSvg(selectedSlot);
     const blob = new Blob([svg], { type: "image/svg+xml" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `pokking-guide-${selectedSlot}.svg`;
+    a.download = `pokking-blank-guide-${selectedSlot}.svg`;
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 3000);
   };
@@ -299,16 +394,74 @@ export function CharacterLabView({
     setTimeout(() => URL.revokeObjectURL(url), 3000);
   };
 
+  const handleDownloadPackZip = async (specToPack: PuppetSpec) => {
+    setExportingPack(true);
+    try {
+      const blob = await exportCharacterPackZip(specToPack);
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `${specToPack.id}.pok.zip`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+      setStatusMsg({
+        ok: true,
+        text: `Downloaded "${specToPack.id}.pok.zip" (character.json + sheets + labeled guides + AI instructions).`,
+      });
+    } catch {
+      setStatusMsg({ ok: false, text: "Could not package character ZIP." });
+    } finally {
+      setExportingPack(false);
+    }
+  };
+
+  const applyUploadedPackFile = async (file: File) => {
+    try {
+      const lower = file.name.toLowerCase();
+      if (lower.endsWith(".zip") || file.type === "application/zip") {
+        const bytes = new Uint8Array(await file.arrayBuffer());
+        const res = await importCharacterPackZip(bytes);
+        if (!res.ok || !res.value) {
+          setStatusMsg({ ok: false, text: res.errors.join(" | ") });
+          return;
+        }
+        setDraft(res.value);
+        onSavePuppet(res.value);
+        setStatusMsg({
+          ok: true,
+          text: `Imported pack "${res.value.name}" (.pok.zip)! Fine-tune parts above or play right away.`,
+        });
+      } else {
+        const text = await file.text();
+        const res = validatePuppetSpec(text);
+        if (!res.ok || !res.value) {
+          setStatusMsg({ ok: false, text: res.errors.join(" | ") });
+          return;
+        }
+        setDraft(res.value);
+        onSavePuppet(res.value);
+        setStatusMsg({
+          ok: true,
+          text: `Imported "${res.value.name}" (.pok.json)! Fine-tune parts above or play right away.`,
+        });
+      }
+    } catch {
+      setStatusMsg({ ok: false, text: "Failed to read character pack file." });
+    }
+  };
+
   const currentPart = draft.parts[selectedSlot];
+  const slotLabels = PART_FRAME_LABELS[selectedSlot];
+  const cellCount = currentPart ? Math.max(1, currentPart.frames) : 1;
   const rosterList = Object.values(roster);
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[480px_1fr]">
+    <div className="grid gap-6 lg:grid-cols-[460px_1fr]">
       {/* Left: Live Puppet Preview & Action Tester */}
       <div className="space-y-4">
-        <div className="overflow-hidden rounded-2xl border border-zinc-800 bg-zinc-900/60">
-          <div className="flex items-center justify-between border-b border-zinc-800 px-4 py-2.5 text-xs">
-            <span className="font-mono text-zinc-400">
+        <div className="overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)]">
+          <div className="flex items-center justify-between border-b border-[var(--border)] px-4 py-2.5 text-xs">
+            <span className="font-mono text-[var(--muted)]">
               {draft.name} ({draft.id})
             </span>
             <div className="flex items-center gap-2">
@@ -317,17 +470,17 @@ export function CharacterLabView({
                 onClick={() => {
                   actorRef.current.facing = actorRef.current.facing === 1 ? -1 : 1;
                 }}
-                className="inline-flex items-center gap-1 rounded-full border border-zinc-700 px-2.5 py-1 text-[11px] text-zinc-300 hover:bg-zinc-800"
+                className="inline-flex items-center gap-1 rounded-full border border-[var(--border)] bg-[var(--surface-elevated)] px-2.5 py-1 text-[11px] text-[var(--text)] hover:border-[var(--border-strong)]"
               >
                 <FlipHorizontal className="h-3 w-3" /> Flip
               </button>
               <button
                 type="button"
                 onClick={() => setShowSockets((v) => !v)}
-                className={`rounded-full px-2.5 py-1 text-[11px] ${
+                className={`rounded-full px-2.5 py-1 text-[11px] transition ${
                   showSockets
-                    ? "bg-amber-400 text-zinc-950 font-semibold"
-                    : "border border-zinc-700 text-zinc-300 hover:bg-zinc-800"
+                    ? "bg-[var(--accent)] text-[var(--accent-fg)] font-semibold"
+                    : "border border-[var(--border)] bg-[var(--surface-elevated)] text-[var(--text)] hover:border-[var(--border-strong)]"
                 }`}
               >
                 Sockets
@@ -337,13 +490,12 @@ export function CharacterLabView({
 
           <canvas
             ref={canvasRef}
-            width={480}
-            height={310}
-            className="studio-dot-grid block w-full bg-[#e8e4da]"
+            style={{ width: "100%", height: "auto", aspectRatio: `${PREVIEW_W}/${PREVIEW_H}` }}
+            className="studio-dot-grid block bg-[#efe7d7]"
           />
 
           {/* Live Test Triggers */}
-          <div className="space-y-3 border-t border-zinc-800 p-3.5">
+          <div className="space-y-3 border-t border-[var(--border)] p-3.5">
             <div className="flex flex-wrap gap-1.5 text-xs">
               {[
                 {
@@ -411,8 +563,8 @@ export function CharacterLabView({
                   onClick={btn.run}
                   className={`rounded-full px-3 py-1 font-medium transition ${
                     btn.accent
-                      ? "bg-amber-400 text-zinc-950 hover:bg-amber-300"
-                      : "border border-zinc-700 bg-zinc-950 text-zinc-200 hover:bg-zinc-800"
+                      ? "bg-[var(--accent)] text-[var(--accent-fg)] hover:bg-[var(--accent-hover)]"
+                      : "border border-[var(--border)] bg-[var(--surface-elevated)] text-[var(--text)] hover:border-[var(--border-strong)]"
                   }`}
                 >
                   {btn.label}
@@ -427,7 +579,7 @@ export function CharacterLabView({
                 value={speechText}
                 onChange={(e) => setSpeechText(e.target.value)}
                 placeholder="Type dialogue line..."
-                className="flex-1 rounded-full border border-zinc-700 bg-zinc-950 px-3.5 py-1.5 text-xs text-zinc-100 outline-none focus:border-zinc-500"
+                className="flex-1 rounded-full border border-[var(--border)] bg-[var(--surface-elevated)] px-3.5 py-1.5 text-xs text-[var(--text)] outline-none focus:border-[var(--border-strong)]"
               />
               <button
                 type="button"
@@ -439,7 +591,7 @@ export function CharacterLabView({
                   };
                   sfx.play("talk");
                 }}
-                className="rounded-full bg-zinc-100 px-3.5 py-1.5 text-xs font-semibold text-zinc-950 hover:bg-white"
+                className="rounded-full bg-[var(--btn-primary-bg)] px-3.5 py-1.5 text-xs font-semibold text-[var(--btn-primary-fg)] hover:bg-[var(--btn-primary-hover)]"
               >
                 Say
               </button>
@@ -452,21 +604,36 @@ export function CharacterLabView({
           <button
             type="button"
             onClick={() => handleSave("hero")}
-            className="inline-flex items-center gap-1.5 rounded-full bg-zinc-100 px-4 py-2 text-xs font-semibold text-zinc-950 hover:bg-white"
+            className="inline-flex items-center gap-1.5 rounded-full bg-[var(--btn-primary-bg)] px-4 py-2 text-xs font-semibold text-[var(--btn-primary-fg)] hover:bg-[var(--btn-primary-hover)]"
           >
             <Save className="h-3.5 w-3.5" /> Save & Use as Hero
           </button>
           <button
             type="button"
             onClick={() => handleSave("enemy")}
-            className="inline-flex items-center gap-1.5 rounded-full border border-zinc-700 bg-zinc-900 px-4 py-2 text-xs font-medium text-zinc-200 hover:bg-zinc-800"
+            className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface-elevated)] px-4 py-2 text-xs font-medium text-[var(--text)] hover:border-[var(--border-strong)]"
           >
             Save & Use as Enemy
           </button>
           <button
             type="button"
+            disabled={exportingPack}
+            onClick={() => void handleDownloadPackZip(draft)}
+            className="inline-flex items-center gap-1.5 rounded-full border px-3.5 py-2 text-xs font-medium transition disabled:opacity-50"
+            style={{
+              borderColor: "var(--accent-border)",
+              backgroundColor: "var(--accent-soft)",
+              color: "var(--accent-text)",
+            }}
+            title="Download complete .pok.zip pack (character.json + transparent sheets + labeled guides + AI instructions)"
+          >
+            <Archive className="h-3.5 w-3.5" />
+            {exportingPack ? "Packing..." : "Download Pack (.pok.zip)"}
+          </button>
+          <button
+            type="button"
             onClick={handleExportJson}
-            className="inline-flex items-center gap-1.5 rounded-full border border-zinc-700 px-3.5 py-2 text-xs text-zinc-300 hover:bg-zinc-800"
+            className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface-elevated)] px-3.5 py-2 text-xs text-[var(--text)] hover:border-[var(--border-strong)]"
           >
             <Download className="h-3.5 w-3.5" /> .pok.json
           </button>
@@ -476,8 +643,8 @@ export function CharacterLabView({
           <p
             className={`rounded-xl border px-3 py-2 text-xs ${
               statusMsg.ok
-                ? "border-emerald-800/70 bg-emerald-950/50 text-emerald-300"
-                : "border-red-800/70 bg-red-950/50 text-red-300"
+                ? "border-emerald-700/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+                : "border-red-700/40 bg-red-500/10 text-red-700 dark:text-red-300"
             }`}
           >
             {statusMsg.text}
@@ -485,12 +652,12 @@ export function CharacterLabView({
         )}
       </div>
 
-      {/* Right: Modular Parts + Viral AI Importer */}
+      {/* Right: Modular Parts Stripboard + Viral AI Importer */}
       <div className="space-y-5">
-        {/* Load Existing Character + Identity */}
-        <div className="rounded-2xl border border-zinc-800 bg-zinc-900/50 p-4 space-y-3">
+        {/* 1. Load Existing Character + Identity */}
+        <div className="space-y-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="text-sm font-semibold text-zinc-100">
+            <h3 className="text-sm font-semibold text-[var(--text-strong)]">
               1. Character Base & Roster
             </h3>
             <div className="flex flex-wrap gap-1.5">
@@ -501,8 +668,8 @@ export function CharacterLabView({
                   onClick={() => handleLoadPreset(p.id)}
                   className={`rounded-full px-3 py-1 text-xs transition ${
                     draft.id === p.id
-                      ? "bg-zinc-100 text-zinc-950 font-semibold"
-                      : "border border-zinc-700 text-zinc-300 hover:bg-zinc-800"
+                      ? "bg-[var(--btn-primary-bg)] text-[var(--btn-primary-fg)] font-semibold"
+                      : "border border-[var(--border)] bg-[var(--surface-elevated)] text-[var(--text)] hover:border-[var(--border-strong)]"
                   }`}
                 >
                   {p.name}
@@ -514,32 +681,32 @@ export function CharacterLabView({
           </div>
 
           <div className="grid gap-3 sm:grid-cols-2">
-            <label className="block text-xs text-zinc-400">
+            <label className="block text-xs text-[var(--muted)]">
               Name
               <input
                 type="text"
                 value={draft.name}
                 onChange={(e) => setDraft((d) => ({ ...d, name: e.target.value }))}
-                className="mt-1 w-full rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-1.5 text-zinc-100 outline-none"
+                className="mt-1 w-full rounded-xl border border-[var(--border)] bg-[var(--surface-elevated)] px-3 py-1.5 text-[var(--text)] outline-none focus:border-[var(--border-strong)]"
               />
             </label>
-            <label className="block text-xs text-zinc-400">
+            <label className="block text-xs text-[var(--muted)]">
               ID (used in POKSCRIPT)
               <input
                 type="text"
                 value={draft.id}
                 onChange={(e) => setDraft((d) => ({ ...d, id: e.target.value }))}
-                className="mt-1 w-full rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-1.5 font-mono text-zinc-100 outline-none"
+                className="mt-1 w-full rounded-xl border border-[var(--border)] bg-[var(--surface-elevated)] px-3 py-1.5 font-mono text-[var(--text)] outline-none focus:border-[var(--border-strong)]"
               />
             </label>
           </div>
         </div>
 
-        {/* Modular 4+1 Part Slot Editor */}
-        <div className="rounded-2xl border border-zinc-800 bg-zinc-900/50 p-4 space-y-4">
+        {/* 2. Live Visual Stripboard + Direct Drag & Drop */}
+        <div className="space-y-4 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="text-sm font-semibold text-zinc-100">
-              2. Modular Part Strips (1 or 8 Frames)
+            <h3 className="text-sm font-semibold text-[var(--text-strong)]">
+              2. Modular Part Stripboard (1 or 8 Frames)
             </h3>
             <div className="flex flex-wrap gap-1.5">
               {SLOTS.map((s) => (
@@ -547,10 +714,10 @@ export function CharacterLabView({
                   key={s.id}
                   type="button"
                   onClick={() => setSelectedSlot(s.id)}
-                  className={`rounded-full px-3 py-1 text-xs font-medium ${
+                  className={`rounded-full px-3 py-1 text-xs font-medium transition ${
                     selectedSlot === s.id
-                      ? "bg-amber-400 text-zinc-950"
-                      : "border border-zinc-700 text-zinc-300 hover:bg-zinc-800"
+                      ? "bg-[var(--accent)] text-[var(--accent-fg)]"
+                      : "border border-[var(--border)] bg-[var(--surface-elevated)] text-[var(--text)] hover:border-[var(--border-strong)]"
                   }`}
                 >
                   {s.label}
@@ -559,26 +726,112 @@ export function CharacterLabView({
             </div>
           </div>
 
-          <p className="font-mono text-[11px] text-zinc-400">
+          <p className="font-mono text-[11px] text-[var(--muted)]">
             {SLOTS.find((s) => s.id === selectedSlot)?.hint}
           </p>
 
+          {/* Visual Strip Preview + Direct Drag/Drop Dropzone */}
+          <div
+            onDragOver={(e) => {
+              e.preventDefault();
+              setDragActive(true);
+            }}
+            onDragLeave={() => setDragActive(false)}
+            onDrop={handleDropOnStrip}
+            onClick={() => fileInputRef.current?.click()}
+            role="button"
+            tabIndex={0}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                fileInputRef.current?.click();
+              }
+            }}
+            className={`group relative cursor-pointer overflow-hidden rounded-xl border-2 border-dashed transition ${
+              dragActive
+                ? "border-[var(--accent)] bg-[var(--accent-soft)]"
+                : "border-[var(--border-strong)] bg-[#f4ecdd] hover:border-[var(--accent)]"
+            }`}
+          >
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/png,image/svg+xml,image/webp,image/jpeg"
+              onChange={handleUploadPart}
+              className="hidden"
+            />
+
+            {currentPart ? (
+              <div className="space-y-0">
+                <div className="relative overflow-x-auto p-3">
+                  <div
+                    className="relative mx-auto"
+                    style={{
+                      maxWidth: cellCount === 1 ? 160 : "100%",
+                    }}
+                  >
+                    <img
+                      src={currentPart.src}
+                      alt={`${draft.name} ${selectedSlot} strip`}
+                      className="block h-auto w-full select-none"
+                    />
+                    {/* Labeled Cell Grid Overlay */}
+                    <div
+                      className="pointer-events-none absolute inset-0 grid"
+                      style={{
+                        gridTemplateColumns: `repeat(${cellCount}, minmax(0, 1fr))`,
+                      }}
+                    >
+                      {Array.from({ length: cellCount }).map((_, idx) => (
+                        <div
+                          key={idx}
+                          className="border-r border-dashed border-stone-500/45 last:border-r-0"
+                        />
+                      ))}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Cell Labels Bar */}
+                <div
+                  className="grid bg-[#1c1917] px-3 py-1.5 font-mono text-[10px] text-[#f5eedf]"
+                  style={{
+                    gridTemplateColumns: `repeat(${cellCount}, minmax(0, 1fr))`,
+                  }}
+                >
+                  {Array.from({ length: cellCount }).map((_, idx) => (
+                    <span key={idx} className="truncate text-center">
+                      {slotLabels[idx] ?? `${idx}`}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            ) : (
+              <div className="py-10 text-center text-xs text-[var(--muted)]">
+                Drop a PNG or SVG strip here (or click to browse)
+              </div>
+            )}
+
+            <div className="pointer-events-none absolute right-2 top-2 rounded-full bg-[#1c1917]/85 px-2.5 py-1 font-mono text-[10px] text-[#fff8eb] opacity-90 transition group-hover:opacity-100">
+              {dragActive ? "Drop image to replace" : "Drop PNG/SVG or click"}
+            </div>
+          </div>
+
+          {/* Strip Action Buttons */}
           <div className="flex flex-wrap items-center gap-2 text-xs">
-            <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-zinc-100 px-3.5 py-1.5 font-semibold text-zinc-950 hover:bg-white">
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              className="inline-flex items-center gap-1.5 rounded-full bg-[var(--btn-primary-bg)] px-3.5 py-1.5 font-semibold text-[var(--btn-primary-fg)] hover:bg-[var(--btn-primary-hover)]"
+            >
               <Upload className="h-3.5 w-3.5" />
-              Upload PNG / SVG
-              <input
-                type="file"
-                accept="image/png,image/svg+xml,image/webp,image/jpeg"
-                onChange={handleUploadPart}
-                className="hidden"
-              />
-            </label>
+              Upload Strip
+            </button>
 
             <button
               type="button"
               onClick={handleRemoveBackground}
-              className="inline-flex items-center gap-1.5 rounded-full border border-zinc-700 px-3 py-1.5 text-zinc-200 hover:bg-zinc-800"
+              className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface-elevated)] px-3 py-1.5 text-[var(--text)] hover:border-[var(--border-strong)]"
               title="Flood-fill remove solid white/colored outer background from AI PNGs"
             >
               <Eraser className="h-3.5 w-3.5" /> Remove Solid BG
@@ -586,10 +839,33 @@ export function CharacterLabView({
 
             <button
               type="button"
-              onClick={handleDownloadGuide}
-              className="inline-flex items-center gap-1.5 rounded-full border border-zinc-700 px-3 py-1.5 text-zinc-300 hover:bg-zinc-800"
+              onClick={() => void handleDownloadCurrentSheet(false)}
+              className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface-elevated)] px-3 py-1.5 text-[var(--text)] hover:border-[var(--border-strong)]"
+              title="Download this part's current transparent PNG sheet"
             >
-              <Download className="h-3.5 w-3.5" /> 8-Cell Guide SVG
+              <Download className="h-3.5 w-3.5" /> Current Sheet (PNG)
+            </button>
+
+            <button
+              type="button"
+              onClick={() => void handleDownloadCurrentSheet(true)}
+              className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 font-medium transition"
+              style={{
+                borderColor: "var(--accent-border)",
+                backgroundColor: "var(--accent-soft)",
+                color: "var(--accent-text)",
+              }}
+              title="Download current 8-frame sheet WITH cell boxes & labels — ideal image reference for Nano Banana / Gemini / ChatGPT Image"
+            >
+              <ImageDown className="h-3.5 w-3.5" /> Sheet + Guide (PNG)
+            </button>
+
+            <button
+              type="button"
+              onClick={handleDownloadBlankGuide}
+              className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface-elevated)] px-3 py-1.5 text-[var(--muted)] hover:border-[var(--border-strong)] hover:text-[var(--text)]"
+            >
+              Blank Guide (SVG)
             </button>
 
             <select
@@ -597,7 +873,7 @@ export function CharacterLabView({
               onChange={(e) => {
                 if (e.target.value) handleSwapPartFromPreset(selectedSlot, e.target.value);
               }}
-              className="rounded-full border border-zinc-700 bg-zinc-950 px-3 py-1.5 text-zinc-300 outline-none"
+              className="rounded-full border border-[var(--border)] bg-[var(--surface-elevated)] px-3 py-1.5 text-[var(--text)] outline-none"
             >
               <option value="">Mix part from preset...</option>
               {rosterList.map((p) => (
@@ -609,7 +885,7 @@ export function CharacterLabView({
           </div>
 
           {currentPart && (
-            <div className="grid gap-3 pt-1 sm:grid-cols-4 text-xs text-zinc-400">
+            <div className="grid gap-3 pt-1 text-xs text-[var(--muted)] sm:grid-cols-4">
               <label>
                 Frames ({currentPart.frames})
                 <select
@@ -626,7 +902,7 @@ export function CharacterLabView({
                       },
                     }))
                   }
-                  className="mt-1 w-full rounded-lg border border-zinc-700 bg-zinc-950 px-2 py-1 text-zinc-100"
+                  className="mt-1 w-full rounded-lg border border-[var(--border)] bg-[var(--surface-elevated)] px-2 py-1 text-[var(--text)]"
                 >
                   <option value={1}>1 (Static)</option>
                   <option value={8}>8 (Strip)</option>
@@ -654,7 +930,7 @@ export function CharacterLabView({
                       },
                     }))
                   }
-                  className="mt-2 w-full accent-amber-400"
+                  className="mt-2 w-full accent-[var(--accent)]"
                 />
               </label>
               <label>
@@ -679,7 +955,7 @@ export function CharacterLabView({
                       },
                     }))
                   }
-                  className="mt-2 w-full accent-amber-400"
+                  className="mt-2 w-full accent-[var(--accent)]"
                 />
               </label>
               <label>
@@ -702,66 +978,165 @@ export function CharacterLabView({
                       },
                     }))
                   }
-                  className="mt-2 w-full accent-amber-400"
+                  className="mt-2 w-full accent-[var(--accent)]"
                 />
               </label>
             </div>
           )}
         </div>
 
-        {/* Viral AI Character Creation Panel */}
-        <div className="rounded-2xl border border-zinc-800 bg-zinc-900/50 p-4 space-y-3">
+        {/* 3. Portable Pack (.pok.zip) & AI Character Workflow */}
+        <div className="space-y-3.5 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="inline-flex items-center gap-1.5 text-sm font-semibold text-zinc-100">
-              <Sparkles className="h-4 w-4 text-amber-400" />
-              3. Make Your Character with Any AI Chat
+            <h3 className="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--text-strong)]">
+              <Sparkles className="h-4 w-4 text-[var(--accent-text)]" />
+              3. Portable Character Pack (.pok.zip) & AI Workflow
             </h3>
             <div className="flex flex-wrap gap-1.5 text-xs">
               <button
                 type="button"
-                onClick={() => copyPrompt("json", AI_CHARACTER_PROMPT_JSON)}
-                className="inline-flex items-center gap-1.5 rounded-full border border-zinc-700 px-3 py-1 text-zinc-200 hover:bg-zinc-800"
+                disabled={exportingPack}
+                onClick={() => void handleDownloadPackZip(roster.king_classic)}
+                className="inline-flex items-center gap-1.5 rounded-full bg-[var(--accent)] px-3 py-1 font-semibold text-[var(--accent-fg)] hover:bg-[var(--accent-hover)] disabled:opacity-50"
               >
-                {copiedKey === "json" ? (
-                  <Check className="h-3.5 w-3.5 text-emerald-400" />
-                ) : (
-                  <Copy className="h-3.5 w-3.5" />
-                )}
-                Copy AI JSON Prompt
+                <Archive className="h-3.5 w-3.5" />
+                Default Pack + Guides (.pok.zip)
               </button>
-              <button
-                type="button"
-                onClick={() => copyPrompt("img", AI_CHARACTER_PROMPT_IMAGE)}
-                className="inline-flex items-center gap-1.5 rounded-full border border-zinc-700 px-3 py-1 text-zinc-200 hover:bg-zinc-800"
+              <a
+                href="/llms.txt"
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1 rounded-full border border-[var(--border)] bg-[var(--surface-elevated)] px-3 py-1 font-mono text-[var(--text)] hover:border-[var(--border-strong)]"
               >
-                {copiedKey === "img" ? (
-                  <Check className="h-3.5 w-3.5 text-emerald-400" />
-                ) : (
-                  <Copy className="h-3.5 w-3.5" />
-                )}
-                Copy Image-AI Strip Prompt
-              </button>
+                llms.txt <ExternalLink className="h-3 w-3" />
+              </a>
             </div>
           </div>
 
-          <p className="text-xs text-zinc-400">
-            Copy the prompt into ChatGPT, Gemini, or Claude, describe your character, and paste the returned <code className="font-mono text-zinc-200">.pok.json</code> below.
+          <p className="text-xs leading-relaxed text-[var(--muted)]">
+            Download the{" "}
+            <span className="font-medium text-[var(--accent-text)]">
+              Default Pack (.pok.zip)
+            </span>{" "}
+            (includes{" "}
+            <code className="font-mono text-[var(--text)]">character.json</code>,
+            all transparent{" "}
+            <code className="font-mono text-[var(--text)]">sheets/*.png</code>,
+            labeled{" "}
+            <code className="font-mono text-[var(--text)]">
+              guides/*-guide.png
+            </code>
+            , and{" "}
+            <code className="font-mono text-[var(--text)]">
+              AI-INSTRUCTIONS.md
+            </code>
+            ), drop it into{" "}
+            <span className="font-medium text-[var(--text)]">
+              Gemini / ChatGPT / Claude
+            </span>{" "}
+            with your sketch or prompt, then upload the returned{" "}
+            <code className="font-mono text-[var(--text)]">.pok.zip</code> or{" "}
+            <code className="font-mono text-[var(--text)]">.pok.json</code>{" "}
+            below and fine-tune it in Section 2.
           </p>
 
+          {/* Dropzone for .pok.zip or .pok.json */}
+          <div
+            onDragOver={(e) => {
+              e.preventDefault();
+              setPackDragActive(true);
+            }}
+            onDragLeave={() => setPackDragActive(false)}
+            onDrop={(e) => {
+              e.preventDefault();
+              setPackDragActive(false);
+              const f = e.dataTransfer.files?.[0];
+              if (f) void applyUploadedPackFile(f);
+            }}
+            onClick={() => packInputRef.current?.click()}
+            role="button"
+            tabIndex={0}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                packInputRef.current?.click();
+              }
+            }}
+            className={`flex cursor-pointer items-center justify-between gap-3 rounded-xl border-2 border-dashed px-4 py-3 text-xs transition ${
+              packDragActive
+                ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--text-strong)]"
+                : "border-[var(--border-strong)] bg-[var(--surface-elevated)] text-[var(--text)] hover:border-[var(--accent)]"
+            }`}
+          >
+            <input
+              ref={packInputRef}
+              type="file"
+              accept=".zip,.json,application/zip,application/json"
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                if (f) void applyUploadedPackFile(f);
+                e.target.value = "";
+              }}
+              className="hidden"
+            />
+            <span className="inline-flex items-center gap-2">
+              <FolderUp className="h-4 w-4 text-[var(--accent-text)]" />
+              Drop a{" "}
+              <code className="font-mono text-[var(--text-strong)]">
+                .pok.zip
+              </code>{" "}
+              or{" "}
+              <code className="font-mono text-[var(--text-strong)]">
+                .pok.json
+              </code>{" "}
+              character pack here (or click to upload)
+            </span>
+            <span className="rounded-full border border-[var(--border)] bg-[var(--surface)] px-2.5 py-0.5 font-mono text-[10px] text-[var(--muted)]">
+              ZIP / JSON
+            </span>
+          </div>
+
+          <div className="flex flex-wrap gap-1.5 text-xs">
+            <button
+              type="button"
+              onClick={() => copyPrompt("json", AI_CHARACTER_PROMPT_JSON)}
+              className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface-elevated)] px-3 py-1 text-[var(--text)] hover:border-[var(--border-strong)]"
+            >
+              {copiedKey === "json" ? (
+                <Check className="h-3.5 w-3.5 text-emerald-500" />
+              ) : (
+                <Copy className="h-3.5 w-3.5" />
+              )}
+              Copy AI JSON Prompt
+            </button>
+            <button
+              type="button"
+              onClick={() => copyPrompt("img", AI_CHARACTER_PROMPT_IMAGE)}
+              className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface-elevated)] px-3 py-1 text-[var(--text)] hover:border-[var(--border-strong)]"
+            >
+              {copiedKey === "img" ? (
+                <Check className="h-3.5 w-3.5 text-emerald-500" />
+              ) : (
+                <Copy className="h-3.5 w-3.5" />
+              )}
+              Copy Image-AI Prompt
+            </button>
+          </div>
+
           <textarea
-            rows={4}
+            rows={3}
             value={aiJsonInput}
             onChange={(e) => setAiJsonInput(e.target.value)}
-            placeholder='Paste AI-generated .pok.json here...'
-            className="w-full rounded-xl border border-zinc-700 bg-zinc-950 p-3 font-mono text-xs text-zinc-200 outline-none focus:border-zinc-500"
+            placeholder="Or paste raw .pok.json text from an AI chat here..."
+            className="w-full rounded-xl border border-[var(--border)] bg-[var(--surface-elevated)] p-3 font-mono text-xs text-[var(--text)] outline-none focus:border-[var(--border-strong)]"
           />
           <button
             type="button"
             onClick={handleImportAiJson}
             disabled={!aiJsonInput.trim()}
-            className="rounded-full bg-amber-400 px-4 py-1.5 text-xs font-semibold text-zinc-950 transition hover:bg-amber-300 disabled:opacity-40"
+            className="rounded-full bg-[var(--btn-primary-bg)] px-4 py-1.5 text-xs font-semibold text-[var(--btn-primary-fg)] transition hover:bg-[var(--btn-primary-hover)] disabled:opacity-40"
           >
-            Validate & Import Character
+            Validate & Import Pasted JSON
           </button>
         </div>
       </div>

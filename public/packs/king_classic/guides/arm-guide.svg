@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="736" height="52" viewBox="0 0 736 52">
+        <rect x="1" y="1" width="90" height="50" fill="#fafafa" stroke="#a1a1aa" stroke-dasharray="3 3"/>
+        <text x="46" y="46" text-anchor="middle" font-family="monospace" font-size="9" fill="#52525b">0:idle</text>
+      
+        <rect x="93" y="1" width="90" height="50" fill="#f4f4f5" stroke="#a1a1aa" stroke-dasharray="3 3"/>
+        <text x="138" y="46" text-anchor="middle" font-family="monospace" font-size="9" fill="#52525b">1:windup</text>
+      
+        <rect x="185" y="1" width="90" height="50" fill="#fafafa" stroke="#a1a1aa" stroke-dasharray="3 3"/>
+        <text x="230" y="46" text-anchor="middle" font-family="monospace" font-size="9" fill="#52525b">2:POKE!</text>
+      
+        <rect x="277" y="1" width="90" height="50" fill="#f4f4f5" stroke="#a1a1aa" stroke-dasharray="3 3"/>
+        <text x="322" y="46" text-anchor="middle" font-family="monospace" font-size="9" fill="#52525b">3:recoil</text>
+      
+        <rect x="369" y="1" width="90" height="50" fill="#fafafa" stroke="#a1a1aa" stroke-dasharray="3 3"/>
+        <text x="414" y="46" text-anchor="middle" font-family="monospace" font-size="9" fill="#52525b">4:point</text>
+      
+        <rect x="461" y="1" width="90" height="50" fill="#f4f4f5" stroke="#a1a1aa" stroke-dasharray="3 3"/>
+        <text x="506" y="46" text-anchor="middle" font-family="monospace" font-size="9" fill="#52525b">5:wave</text>
+      
+        <rect x="553" y="1" width="90" height="50" fill="#fafafa" stroke="#a1a1aa" stroke-dasharray="3 3"/>
+        <text x="598" y="46" text-anchor="middle" font-family="monospace" font-size="9" fill="#52525b">6:hurt</text>
+      
+        <rect x="645" y="1" width="90" height="50" fill="#f4f4f5" stroke="#a1a1aa" stroke-dasharray="3 3"/>
+        <text x="690" y="46" text-anchor="middle" font-family="monospace" font-size="9" fill="#52525b">7:cheer</text>
+      </svg>
