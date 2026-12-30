@@ -1,0 +1,694 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://pokking.com/schemas/character.v1.schema.json",
+  "title": "POKKING Character Manifest (v1)",
+  "description": "Canonical character manifest used by @goker/game and POKKING. Works both as a standalone .pok.json (with inline data:image/* URIs) and as character.json inside a .pok.zip archive (with relative sheets/*.svg or sheets/*.png paths). Canonical Z-order back-to-front: legs -> prop -> arm -> torso -> head.",
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "id",
+    "name",
+    "collider",
+    "sockets",
+    "parts"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": {
+      "const": 1,
+      "description": "Must be integer 1 for POKKING v1 manifests."
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9_-]{1,64}$",
+      "description": "Unique slug used in POKSCRIPT casts and roster storage (e.g. 'chef_pigeon')."
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80,
+      "description": "Human-readable display name."
+    },
+    "author": {
+      "type": "string",
+      "maxLength": 80,
+      "description": "Optional creator handle."
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 280,
+      "description": "Optional short character pitch."
+    },
+    "scale": {
+      "type": "number",
+      "minimum": 0.35,
+      "maximum": 3,
+      "default": 1,
+      "description": "Overall puppet scale multiplier (1.0 standard hero/enemy, ~1.32 boss)."
+    },
+    "collider": {
+      "type": "object",
+      "required": [
+        "width",
+        "height"
+      ],
+      "additionalProperties": false,
+      "default": {
+        "width": 72,
+        "height": 122
+      },
+      "description": "Logical physics bounding box centered horizontally at feet (0, 0).",
+      "properties": {
+        "width": {
+          "type": "number",
+          "minimum": 24,
+          "maximum": 220,
+          "default": 72
+        },
+        "height": {
+          "type": "number",
+          "minimum": 48,
+          "maximum": 280,
+          "default": 122
+        }
+      }
+    },
+    "pokeReach": {
+      "type": "number",
+      "minimum": 20,
+      "maximum": 160,
+      "default": 56,
+      "description": "Active horizontal poke hitbox extension beyond the front collider edge."
+    },
+    "sockets": {
+      "type": "object",
+      "required": [
+        "neck",
+        "shoulder",
+        "hip",
+        "hand"
+      ],
+      "additionalProperties": false,
+      "default": {
+        "neck": {
+          "x": 40,
+          "y": 8
+        },
+        "shoulder": {
+          "x": 52,
+          "y": 20
+        },
+        "hip": {
+          "x": 38,
+          "y": 46
+        },
+        "hand": {
+          "x": 64,
+          "y": 24
+        }
+      },
+      "description": "Attachment coordinates. neck, shoulder, and hip are in TORSO single-frame coordinates (top-left 0,0). hand is in ARM single-frame coordinates (top-left 0,0).",
+      "properties": {
+        "neck": {
+          "type": "object",
+          "required": [
+            "x",
+            "y"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "x": {
+              "type": "number",
+              "description": "Horizontal coordinate in logical design pixels (origin: top-left)."
+            },
+            "y": {
+              "type": "number",
+              "description": "Vertical coordinate in logical design pixels (origin: top-left)."
+            }
+          },
+          "default": {
+            "x": 40,
+            "y": 8
+          },
+          "description": "Torso-local anchor where head.pivot attaches."
+        },
+        "shoulder": {
+          "type": "object",
+          "required": [
+            "x",
+            "y"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "x": {
+              "type": "number",
+              "description": "Horizontal coordinate in logical design pixels (origin: top-left)."
+            },
+            "y": {
+              "type": "number",
+              "description": "Vertical coordinate in logical design pixels (origin: top-left)."
+            }
+          },
+          "default": {
+            "x": 52,
+            "y": 20
+          },
+          "description": "Torso-local anchor where arm.pivot attaches (arm renders BEHIND torso)."
+        },
+        "hip": {
+          "type": "object",
+          "required": [
+            "x",
+            "y"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "x": {
+              "type": "number",
+              "description": "Horizontal coordinate in logical design pixels (origin: top-left)."
+            },
+            "y": {
+              "type": "number",
+              "description": "Vertical coordinate in logical design pixels (origin: top-left)."
+            }
+          },
+          "default": {
+            "x": 38,
+            "y": 46
+          },
+          "description": "Torso-local anchor where legs.pivot attaches."
+        },
+        "hand": {
+          "type": "object",
+          "required": [
+            "x",
+            "y"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "x": {
+              "type": "number",
+              "description": "Horizontal coordinate in logical design pixels (origin: top-left)."
+            },
+            "y": {
+              "type": "number",
+              "description": "Vertical coordinate in logical design pixels (origin: top-left)."
+            }
+          },
+          "default": {
+            "x": 64,
+            "y": 24
+          },
+          "description": "Arm-local anchor where prop.pivot (or picked-up realm weapon) attaches."
+        }
+      }
+    },
+    "parts": {
+      "type": "object",
+      "required": [
+        "head",
+        "torso",
+        "legs",
+        "arm"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "head": {
+          "type": "object",
+          "required": [
+            "src",
+            "frames",
+            "frameWidth",
+            "frameHeight",
+            "pivot"
+          ],
+          "additionalProperties": false,
+          "description": "Modular head strip (0:idle, 1:blink, 2:talk1, 3:talk2, 4:grin, 5:shock, 6:angry, 7:dizzy).",
+          "properties": {
+            "src": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Inside .pok.zip: relative path such as 'sheets/head.svg' or 'sheets/head.png'. Inside standalone .pok.json: inline 'data:image/svg+xml;utf8,...', 'data:image/png;base64,...', or absolute HTTPS URL."
+            },
+            "frames": {
+              "type": "integer",
+              "enum": [
+                1,
+                8
+              ],
+              "default": 8,
+              "description": "Number of equal-width horizontal cells in the strip. 1 = static frame (engine applies procedural bob/tilt + synthetic mouth on head), 8 = full animated strip (total strip width = frameWidth * 8)."
+            },
+            "frameWidth": {
+              "type": "number",
+              "minimum": 8,
+              "maximum": 512,
+              "default": 80,
+              "description": "Logical width of a single frame cell in puppet design pixels."
+            },
+            "frameHeight": {
+              "type": "number",
+              "minimum": 8,
+              "maximum": 512,
+              "default": 76,
+              "description": "Logical height of a single frame cell in puppet design pixels."
+            },
+            "pivot": {
+              "type": "object",
+              "required": [
+                "x",
+                "y"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "x": {
+                  "type": "number",
+                  "description": "Horizontal coordinate in logical design pixels (origin: top-left)."
+                },
+                "y": {
+                  "type": "number",
+                  "description": "Vertical coordinate in logical design pixels (origin: top-left)."
+                }
+              },
+              "default": {
+                "x": 40,
+                "y": 66
+              },
+              "description": "Anchor pivot inside a single frame (top-left origin) that locks onto the parent socket."
+            },
+            "offset": {
+              "type": "object",
+              "required": [
+                "x",
+                "y"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "x": {
+                  "type": "number",
+                  "description": "Horizontal coordinate in logical design pixels (origin: top-left)."
+                },
+                "y": {
+                  "type": "number",
+                  "description": "Vertical coordinate in logical design pixels (origin: top-left)."
+                }
+              },
+              "default": {
+                "x": 0,
+                "y": 0
+              },
+              "description": "Optional fine-tuning pixel nudge applied after socket mounting."
+            },
+            "scale": {
+              "type": "number",
+              "minimum": 0.4,
+              "maximum": 2.5,
+              "default": 1,
+              "description": "Optional per-part scale multiplier."
+            }
+          }
+        },
+        "torso": {
+          "type": "object",
+          "required": [
+            "src",
+            "frames",
+            "frameWidth",
+            "frameHeight",
+            "pivot"
+          ],
+          "additionalProperties": false,
+          "description": "Modular torso strip (0:idle, 1:walk1, 2:walk2, 3:walk3, 4:walk4, 5:walk5, 6:walk6, 7:hurt).",
+          "properties": {
+            "src": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Inside .pok.zip: relative path such as 'sheets/torso.svg' or 'sheets/torso.png'. Inside standalone .pok.json: inline 'data:image/svg+xml;utf8,...', 'data:image/png;base64,...', or absolute HTTPS URL."
+            },
+            "frames": {
+              "type": "integer",
+              "enum": [
+                1,
+                8
+              ],
+              "default": 8,
+              "description": "Number of equal-width horizontal cells in the strip. 1 = static frame (engine applies procedural bob/tilt + synthetic mouth on head), 8 = full animated strip (total strip width = frameWidth * 8)."
+            },
+            "frameWidth": {
+              "type": "number",
+              "minimum": 8,
+              "maximum": 512,
+              "default": 78,
+              "description": "Logical width of a single frame cell in puppet design pixels."
+            },
+            "frameHeight": {
+              "type": "number",
+              "minimum": 8,
+              "maximum": 512,
+              "default": 56,
+              "description": "Logical height of a single frame cell in puppet design pixels."
+            },
+            "pivot": {
+              "type": "object",
+              "required": [
+                "x",
+                "y"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "x": {
+                  "type": "number",
+                  "description": "Horizontal coordinate in logical design pixels (origin: top-left)."
+                },
+                "y": {
+                  "type": "number",
+                  "description": "Vertical coordinate in logical design pixels (origin: top-left)."
+                }
+              },
+              "default": {
+                "x": 39,
+                "y": 28
+              },
+              "description": "Anchor pivot inside a single frame (top-left origin) that locks onto the parent socket."
+            },
+            "offset": {
+              "type": "object",
+              "required": [
+                "x",
+                "y"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "x": {
+                  "type": "number",
+                  "description": "Horizontal coordinate in logical design pixels (origin: top-left)."
+                },
+                "y": {
+                  "type": "number",
+                  "description": "Vertical coordinate in logical design pixels (origin: top-left)."
+                }
+              },
+              "default": {
+                "x": 0,
+                "y": 0
+              },
+              "description": "Optional fine-tuning pixel nudge applied after socket mounting."
+            },
+            "scale": {
+              "type": "number",
+              "minimum": 0.4,
+              "maximum": 2.5,
+              "default": 1,
+              "description": "Optional per-part scale multiplier."
+            }
+          }
+        },
+        "legs": {
+          "type": "object",
+          "required": [
+            "src",
+            "frames",
+            "frameWidth",
+            "frameHeight",
+            "pivot"
+          ],
+          "additionalProperties": false,
+          "description": "Modular legs strip (0:idle, 1:walk1, 2:walk2, 3:walk3, 4:walk4, 5:walk5, 6:walk6, 7:jump).",
+          "properties": {
+            "src": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Inside .pok.zip: relative path such as 'sheets/legs.svg' or 'sheets/legs.png'. Inside standalone .pok.json: inline 'data:image/svg+xml;utf8,...', 'data:image/png;base64,...', or absolute HTTPS URL."
+            },
+            "frames": {
+              "type": "integer",
+              "enum": [
+                1,
+                8
+              ],
+              "default": 8,
+              "description": "Number of equal-width horizontal cells in the strip. 1 = static frame (engine applies procedural bob/tilt + synthetic mouth on head), 8 = full animated strip (total strip width = frameWidth * 8)."
+            },
+            "frameWidth": {
+              "type": "number",
+              "minimum": 8,
+              "maximum": 512,
+              "default": 76,
+              "description": "Logical width of a single frame cell in puppet design pixels."
+            },
+            "frameHeight": {
+              "type": "number",
+              "minimum": 8,
+              "maximum": 512,
+              "default": 36,
+              "description": "Logical height of a single frame cell in puppet design pixels."
+            },
+            "pivot": {
+              "type": "object",
+              "required": [
+                "x",
+                "y"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "x": {
+                  "type": "number",
+                  "description": "Horizontal coordinate in logical design pixels (origin: top-left)."
+                },
+                "y": {
+                  "type": "number",
+                  "description": "Vertical coordinate in logical design pixels (origin: top-left)."
+                }
+              },
+              "default": {
+                "x": 38,
+                "y": 6
+              },
+              "description": "Anchor pivot inside a single frame (top-left origin) that locks onto the parent socket."
+            },
+            "offset": {
+              "type": "object",
+              "required": [
+                "x",
+                "y"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "x": {
+                  "type": "number",
+                  "description": "Horizontal coordinate in logical design pixels (origin: top-left)."
+                },
+                "y": {
+                  "type": "number",
+                  "description": "Vertical coordinate in logical design pixels (origin: top-left)."
+                }
+              },
+              "default": {
+                "x": 0,
+                "y": 0
+              },
+              "description": "Optional fine-tuning pixel nudge applied after socket mounting."
+            },
+            "scale": {
+              "type": "number",
+              "minimum": 0.4,
+              "maximum": 2.5,
+              "default": 1,
+              "description": "Optional per-part scale multiplier."
+            }
+          }
+        },
+        "arm": {
+          "type": "object",
+          "required": [
+            "src",
+            "frames",
+            "frameWidth",
+            "frameHeight",
+            "pivot"
+          ],
+          "additionalProperties": false,
+          "description": "Modular arm strip (0:idle, 1:windup, 2:POKE!, 3:recoil, 4:point, 5:wave, 6:hurt, 7:cheer).",
+          "properties": {
+            "src": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Inside .pok.zip: relative path such as 'sheets/arm.svg' or 'sheets/arm.png'. Inside standalone .pok.json: inline 'data:image/svg+xml;utf8,...', 'data:image/png;base64,...', or absolute HTTPS URL."
+            },
+            "frames": {
+              "type": "integer",
+              "enum": [
+                1,
+                8
+              ],
+              "default": 8,
+              "description": "Number of equal-width horizontal cells in the strip. 1 = static frame (engine applies procedural bob/tilt + synthetic mouth on head), 8 = full animated strip (total strip width = frameWidth * 8)."
+            },
+            "frameWidth": {
+              "type": "number",
+              "minimum": 8,
+              "maximum": 512,
+              "default": 92,
+              "description": "Logical width of a single frame cell in puppet design pixels."
+            },
+            "frameHeight": {
+              "type": "number",
+              "minimum": 8,
+              "maximum": 512,
+              "default": 52,
+              "description": "Logical height of a single frame cell in puppet design pixels."
+            },
+            "pivot": {
+              "type": "object",
+              "required": [
+                "x",
+                "y"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "x": {
+                  "type": "number",
+                  "description": "Horizontal coordinate in logical design pixels (origin: top-left)."
+                },
+                "y": {
+                  "type": "number",
+                  "description": "Vertical coordinate in logical design pixels (origin: top-left)."
+                }
+              },
+              "default": {
+                "x": 14,
+                "y": 28
+              },
+              "description": "Anchor pivot inside a single frame (top-left origin) that locks onto the parent socket."
+            },
+            "offset": {
+              "type": "object",
+              "required": [
+                "x",
+                "y"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "x": {
+                  "type": "number",
+                  "description": "Horizontal coordinate in logical design pixels (origin: top-left)."
+                },
+                "y": {
+                  "type": "number",
+                  "description": "Vertical coordinate in logical design pixels (origin: top-left)."
+                }
+              },
+              "default": {
+                "x": 0,
+                "y": 0
+              },
+              "description": "Optional fine-tuning pixel nudge applied after socket mounting."
+            },
+            "scale": {
+              "type": "number",
+              "minimum": 0.4,
+              "maximum": 2.5,
+              "default": 1,
+              "description": "Optional per-part scale multiplier."
+            }
+          }
+        },
+        "prop": {
+          "type": "object",
+          "required": [
+            "src",
+            "frames",
+            "frameWidth",
+            "frameHeight",
+            "pivot"
+          ],
+          "additionalProperties": false,
+          "description": "Modular prop strip (0:prop).",
+          "properties": {
+            "src": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Inside .pok.zip: relative path such as 'sheets/prop.svg' or 'sheets/prop.png'. Inside standalone .pok.json: inline 'data:image/svg+xml;utf8,...', 'data:image/png;base64,...', or absolute HTTPS URL."
+            },
+            "frames": {
+              "type": "integer",
+              "enum": [
+                1,
+                8
+              ],
+              "default": 1,
+              "description": "Number of equal-width horizontal cells in the strip. 1 = static frame (engine applies procedural bob/tilt + synthetic mouth on head), 8 = full animated strip (total strip width = frameWidth * 8)."
+            },
+            "frameWidth": {
+              "type": "number",
+              "minimum": 8,
+              "maximum": 512,
+              "default": 64,
+              "description": "Logical width of a single frame cell in puppet design pixels."
+            },
+            "frameHeight": {
+              "type": "number",
+              "minimum": 8,
+              "maximum": 512,
+              "default": 28,
+              "description": "Logical height of a single frame cell in puppet design pixels."
+            },
+            "pivot": {
+              "type": "object",
+              "required": [
+                "x",
+                "y"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "x": {
+                  "type": "number",
+                  "description": "Horizontal coordinate in logical design pixels (origin: top-left)."
+                },
+                "y": {
+                  "type": "number",
+                  "description": "Vertical coordinate in logical design pixels (origin: top-left)."
+                }
+              },
+              "default": {
+                "x": 10,
+                "y": 14
+              },
+              "description": "Anchor pivot inside a single frame (top-left origin) that locks onto the parent socket."
+            },
+            "offset": {
+              "type": "object",
+              "required": [
+                "x",
+                "y"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "x": {
+                  "type": "number",
+                  "description": "Horizontal coordinate in logical design pixels (origin: top-left)."
+                },
+                "y": {
+                  "type": "number",
+                  "description": "Vertical coordinate in logical design pixels (origin: top-left)."
+                }
+              },
+              "default": {
+                "x": 0,
+                "y": 0
+              },
+              "description": "Optional fine-tuning pixel nudge applied after socket mounting."
+            },
+            "scale": {
+              "type": "number",
+              "minimum": 0.4,
+              "maximum": 2.5,
+              "default": 1,
+              "description": "Optional per-part scale multiplier."
+            }
+          }
+        }
+      }
+    }
+  }
+}

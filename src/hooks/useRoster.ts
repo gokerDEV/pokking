@@ -1,6 +1,7 @@
 import {
   CartoonSfx,
   type PuppetSpec,
+  REALM_WEAPONS,
   SpriteAssetCache,
   createBuiltinPuppets,
   validatePuppetSpec,
@@ -50,7 +51,7 @@ export function useRoster() {
     [builtins, customPuppets],
   );
 
-  // Preload all sprite URLs whenever roster updates
+  // Preload all sprite URLs and realm weapon tools whenever roster updates
   useEffect(() => {
     const urls: string[] = [];
     for (const spec of Object.values(roster)) {
@@ -61,6 +62,9 @@ export function useRoster() {
         spec.parts.arm.src,
       );
       if (spec.parts.prop) urls.push(spec.parts.prop.src);
+    }
+    for (const weapon of Object.values(REALM_WEAPONS)) {
+      urls.push(weapon.src);
     }
     void assetCacheRef.current.preloadAll(urls);
   }, [roster]);

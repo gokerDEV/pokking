@@ -1,0 +1,100 @@
+# POKKING Canonical Character Manifest (`king_classic`)
+
+Machine-readable JSON Schema: https://pokking.com/schemas/character.v1.schema.json
+Direct Manifest JSON: https://pokking.com/packs/king_classic/character.json
+Downloadable Pack (.pok.zip): https://pokking.com/packs/king_classic/king_classic.pok.zip
+
+## `.pok.zip` vs `.pok.json` Format Difference
+
+| Format | Best For | How Assets Are Stored |
+| --- | --- | --- |
+| **`.pok.zip`** (Recommended Deliverable) | AI chats, sharing, Character Lab drag-and-drop | Standard ZIP containing `character.json` (with relative paths `sheets/head.svg` or `sheets/head.png`), `sheets/*`, `guides/*`, `preview.png`, and `AI-INSTRUCTIONS.md`. |
+| **`.pok.json`** (Single-File JSON) | Quick copy-paste into Character Lab text box | Single JSON file where every `parts.{slot}.src` is an inline `data:image/svg+xml;utf8,...` (with `#` encoded as `%23`) or `data:image/png;base64,...` URI. |
+
+## Canonical `character.json` (`king_classic`)
+
+```json
+{
+  "schemaVersion": 1,
+  "id": "king_classic",
+  "name": "Classic Pokking",
+  "author": "goker",
+  "description": "The original geometric cutout King with an 8-frame expressive head and signature Poke arm.",
+  "scale": 1,
+  "collider": {
+    "width": 72,
+    "height": 122
+  },
+  "pokeReach": 56,
+  "sockets": {
+    "neck": {
+      "x": 40,
+      "y": 8
+    },
+    "shoulder": {
+      "x": 52,
+      "y": 20
+    },
+    "hip": {
+      "x": 38,
+      "y": 46
+    },
+    "hand": {
+      "x": 64,
+      "y": 24
+    }
+  },
+  "parts": {
+    "head": {
+      "src": "sheets/head.svg",
+      "frames": 8,
+      "frameWidth": 80,
+      "frameHeight": 76,
+      "pivot": {
+        "x": 40,
+        "y": 66
+      }
+    },
+    "torso": {
+      "src": "sheets/torso.svg",
+      "frames": 8,
+      "frameWidth": 78,
+      "frameHeight": 56,
+      "pivot": {
+        "x": 39,
+        "y": 28
+      }
+    },
+    "legs": {
+      "src": "sheets/legs.svg",
+      "frames": 8,
+      "frameWidth": 76,
+      "frameHeight": 36,
+      "pivot": {
+        "x": 38,
+        "y": 6
+      }
+    },
+    "arm": {
+      "src": "sheets/arm.svg",
+      "frames": 8,
+      "frameWidth": 92,
+      "frameHeight": 52,
+      "pivot": {
+        "x": 14,
+        "y": 28
+      }
+    },
+    "prop": {
+      "src": "sheets/prop.svg",
+      "frames": 1,
+      "frameWidth": 64,
+      "frameHeight": 28,
+      "pivot": {
+        "x": 10,
+        "y": 14
+      }
+    }
+  }
+}
+```

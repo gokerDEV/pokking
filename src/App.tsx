@@ -8,7 +8,6 @@ import { StoryStudioView } from "./components/StoryStudioView";
 import { useRoster } from "./hooks/useRoster";
 
 type TabId = "play" | "lab" | "story";
-const INTRO_SEEN_KEY = "pokking.intro-seen.v2";
 const THEME_KEY = "pokking-theme";
 
 function readInitialTheme(): "light" | "dark" {
@@ -23,10 +22,8 @@ function readInitialTheme(): "light" | "dark" {
 export function App() {
   const [tab, setTab] = useState<TabId>("play");
   const [theme, setTheme] = useState<"light" | "dark">(readInitialTheme);
-  const [showIntro, setShowIntro] = useState<boolean>(() => {
-    if (typeof window === "undefined") return true;
-    return window.sessionStorage.getItem(INTRO_SEEN_KEY) !== "1";
-  });
+  // Always show intro on every fresh load / refresh (in-memory state only)
+  const [showIntro, setShowIntro] = useState<boolean>(true);
 
   const {
     roster,
@@ -61,11 +58,6 @@ export function App() {
   };
 
   const handleDismissIntro = () => {
-    try {
-      window.sessionStorage.setItem(INTRO_SEEN_KEY, "1");
-    } catch {
-      // ignore
-    }
     setShowIntro(false);
   };
 
@@ -169,6 +161,7 @@ export function App() {
               sfx={sfx}
               muted={muted}
               onToggleMute={() => setMuted((m) => !m)}
+              introOpen={showIntro}
             />
           )}
 

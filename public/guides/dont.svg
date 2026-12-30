@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="290" viewBox="0 0 680 290">
+    <rect width="680" height="290" fill="#faf4e8"/>
+    <rect x="10" y="10" width="660" height="270" rx="12" fill="#fef2f2" stroke="#dc2626" stroke-width="2.5"/>
+    <rect x="24" y="22" width="82" height="24" rx="12" fill="#dc2626"/>
+    <text x="65" y="39" text-anchor="middle" font-family="sans-serif" font-size="13" font-weight="800" fill="#fff8eb">DON'T</text>
+    <text x="120" y="39" font-family="sans-serif" font-size="15" font-weight="700" fill="#7f1d1d">Common AI Mistakes That Break Rigging</text>
+
+    <!-- Visual broken rig diagram -->
+    <g transform="translate(26,58)">
+      <defs>
+        <linearGradient id="badGrad" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#93c5fd"/>
+          <stop offset="100%" stop-color="#1e3a8a"/>
+        </linearGradient>
+      </defs>
+      <rect width="220" height="210" rx="8" fill="#d4d4d8" stroke="#fca5a5"/>
+      <!-- Detached floating head -->
+      <circle cx="135" cy="48" r="24" fill="url(#badGrad)" stroke="#18181b" stroke-width="1"/>
+      <line x1="100" y1="88" x2="128" y2="68" stroke="#dc2626" stroke-width="2" stroke-dasharray="3 3"/>
+      <text x="150" y="84" font-family="monospace" font-size="9" fill="#b91c1c">detached!</text>
+      <!-- Body + arm drawn wrongly ON TOP of torso -->
+      <rect x="74" y="92" width="52" height="58" rx="14" fill="url(#badGrad)"/>
+      <rect x="86" y="102" width="90" height="16" rx="8" fill="#f97316" stroke="#18181b"/>
+      <text x="88" y="132" font-family="monospace" font-size="9" fill="#fff8eb">2 right arms!</text>
+      <!-- Solid grey bg + cropped cell -->
+      <rect x="76" y="154" width="48" height="36" fill="#475569"/>
+      <text x="110" y="202" text-anchor="middle" font-family="monospace" font-size="9" fill="#7f1d1d">opaque bg + gradient + misaligned</text>
+    </g>
+
+    <g transform="translate(266,68)" font-family="monospace" font-size="12" fill="#7f1d1d">
+      <text x="0" y="18">x Drawing a single whole-body PNG illustration</text>
+      <text x="0" y="42">x Using gradients, 3D shading, or soft shadows</text>
+      <text x="0" y="66">x Leaving opaque grey/white box backgrounds</text>
+      <text x="0" y="90">x Drifting head/neck position between frames</text>
+      <text x="0" y="114">x Facing LEFT or 3/4 view instead of RIGHT</text>
+      <text x="0" y="138">x Letting poke finger bleed into the next cell</text>
+      <text x="0" y="162">x Inventing custom socket coords without testing</text>
+      <text x="0" y="186">x Returning only a prompt instead of .pok.zip</text>
+    </g>
+  </svg>

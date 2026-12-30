@@ -521,6 +521,13 @@ export function CharacterLabView({
                   },
                 },
                 {
+                  label: "Crouch",
+                  run: () => {
+                    actorRef.current.grounded = true;
+                    actorRef.current.activity = "crouch";
+                  },
+                },
+                {
                   label: "POKE!",
                   accent: true,
                   run: () => {

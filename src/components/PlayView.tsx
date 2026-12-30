@@ -10,9 +10,12 @@ import {
   type PuppetSpec,
   type SpriteAssetCache,
   type WebMRecordingHandle,
+  getRealmWeapon,
+  getWeaponById,
   startCanvasWebMRecording,
 } from "@goker/game";
 import {
+  ArrowDown,
   ArrowLeft,
   ArrowRight,
   ArrowUp,
@@ -25,8 +28,10 @@ import {
   Heart,
   Maximize2,
   Minimize2,
+  Play,
   RotateCcw,
   Square,
+  Sword,
   Volume2,
   VolumeX,
 } from "lucide-react";
@@ -43,6 +48,7 @@ interface PlayViewProps {
   sfx: CartoonSfx;
   muted: boolean;
   onToggleMute: () => void;
+  introOpen?: boolean;
 }
 
 const MAX_ATTEMPTS = 3;
@@ -58,11 +64,15 @@ export function PlayView({
   sfx,
   muted,
   onToggleMute,
+  introOpen = false,
 }: PlayViewProps) {
   const [campaignIdx, setCampaignIdx] = useState(0);
   const [chapterIdx, setChapterIdx] = useState(0);
   const [difficulty, setDifficulty] = useState<Difficulty>("normal");
   const [attemptsLeft, setAttemptsLeft] = useState<number>(MAX_ATTEMPTS);
+  const [equippedWeaponId, setEquippedWeaponId] = useState<string | undefined>(
+    undefined,
+  );
   const [carryoverEggs, setCarryoverEggs] = useState(0);
   const [autoPlay, setAutoPlay] = useState(false);
   const [recording, setRecording] = useState(false);
@@ -78,8 +88,9 @@ export function PlayView({
     remainingTimeSec: number;
     hp: number;
     maxHp: number;
+    weaponId?: string;
   }>({
-    phase: "intro",
+    phase: "ready",
     failReason: null,
     progress: 0,
     score: 0,
@@ -88,6 +99,7 @@ export function PlayView({
     remainingTimeSec: 40,
     hp: 10,
     maxHp: 10,
+    weaponId: undefined,
   });
 
   const stageRef = useRef<HTMLDivElement | null>(null);
@@ -95,16 +107,29 @@ export function PlayView({
   const worldRef = useRef<GameWorld | null>(null);
   const recorderRef = useRef<WebMRecordingHandle | null>(null);
   const failCountedRef = useRef<boolean>(false);
+  const attemptsRef = useRef<number>(MAX_ATTEMPTS);
+  const weaponRef = useRef<string | undefined>(undefined);
   const logicalSizeRef = useRef<{ w: number; h: number }>({ w: 1120, h: 600 });
   const inputRef = useRef<InputState>({
     left: false,
     right: false,
     jump: false,
     poke: false,
+    crouch: false,
   });
+
+  useEffect(() => {
+    attemptsRef.current = attemptsLeft;
+  }, [attemptsLeft]);
+
+  useEffect(() => {
+    weaponRef.current = equippedWeaponId;
+  }, [equippedWeaponId]);
 
   const campaign: CampaignSpec = BUILTIN_CAMPAIGNS[campaignIdx];
   const chapter = campaign.chapters[chapterIdx] ?? campaign.chapters[0];
+  const realmTool = getRealmWeapon(chapter.realmId);
+  const activeWeapon = getWeaponById(hud.weaponId ?? equippedWeaponId);
 
   const syncCanvasDpr = useCallback((logicalW: number, logicalH: number) => {
     const canvas = canvasRef.current;
@@ -127,6 +152,7 @@ export function PlayView({
       carry: number,
       auto: boolean,
       diff: Difficulty,
+      startPaused = true,
     ) => {
       const camp = BUILTIN_CAMPAIGNS[cIdx];
       const ch = camp.chapters[chIdx] ?? camp.chapters[0];
@@ -144,9 +170,16 @@ export function PlayView({
         difficulty: diff,
         carryoverEggs: carry,
         autoPlay: auto,
+        startPaused,
+        initialWeaponId: weaponRef.current,
+        attemptsLeft: attemptsRef.current,
         onEvent: (ev) => {
           sfx.playEvent(ev);
-          if (ev.type === "chapter_fail" && !failCountedRef.current) {
+          if (ev.type === "pickup" && ev.weaponId) {
+            setEquippedWeaponId(ev.weaponId);
+          } else if (ev.type === "extra_attempt") {
+            setAttemptsLeft((prev) => prev + 1);
+          } else if (ev.type === "chapter_fail" && !failCountedRef.current) {
             failCountedRef.current = true;
             setAttemptsLeft((prev) => Math.max(0, prev - 1));
           }
@@ -163,6 +196,7 @@ export function PlayView({
         remainingTimeSec: world.remainingTimeSec,
         hp: world.hero.hp,
         maxHp: world.hero.maxHp,
+        weaponId: world.hero.weaponId,
       });
     },
     [roster, heroId, enemyId, bossId, sfx],
@@ -207,8 +241,15 @@ export function PlayView({
   }, []);
 
   useEffect(() => {
-    mountChapter(campaignIdx, chapterIdx, carryoverEggs, autoPlay, difficulty);
+    mountChapter(campaignIdx, chapterIdx, carryoverEggs, autoPlay, difficulty, true);
   }, [campaignIdx, chapterIdx, carryoverEggs, difficulty, mountChapter]);
+
+  const handleStartRealm = useCallback(() => {
+    const world = worldRef.current;
+    if (!world) return;
+    world.start();
+    setHud((prev) => ({ ...prev, phase: world.phase }));
+  }, []);
 
   useEffect(() => {
     if (worldRef.current) {
@@ -235,13 +276,16 @@ export function PlayView({
 
   const handleRetryOrReset = useCallback(() => {
     if (attemptsLeft <= 0) {
-      // All 3 realm attempts exhausted -> back to Realm 1!
+      // All realm attempts exhausted -> back to Realm 1!
       setAttemptsLeft(MAX_ATTEMPTS);
+      setEquippedWeaponId(undefined);
+      weaponRef.current = undefined;
+      attemptsRef.current = MAX_ATTEMPTS;
       setCarryoverEggs(0);
       setChapterIdx(0);
-      mountChapter(campaignIdx, 0, 0, autoPlay, difficulty);
+      mountChapter(campaignIdx, 0, 0, autoPlay, difficulty, false);
     } else {
-      mountChapter(campaignIdx, chapterIdx, carryoverEggs, autoPlay, difficulty);
+      mountChapter(campaignIdx, chapterIdx, carryoverEggs, autoPlay, difficulty, false);
     }
   }, [
     attemptsLeft,
@@ -268,13 +312,29 @@ export function PlayView({
     }
   }, []);
 
-  // 100% Keyboard-First Controls across Gameplay, Cutscenes, Chapter Clear & Realm Failed!
+  // 100% Keyboard-First Controls across Start Gate, Gameplay, Cutscenes, Chapter Clear & Realm Failed!
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      if (introOpen) return;
       const tag = (e.target as HTMLElement | null)?.tagName;
       if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
 
       const phase = worldRef.current?.phase;
+
+      // Start gate: Enter or Space releases the timer & starts the realm!
+      if (phase === "ready") {
+        if (e.code === "Enter" || e.code === "Space") {
+          e.preventDefault();
+          handleStartRealm();
+          return;
+        }
+        if (e.code === "KeyF") {
+          e.preventDefault();
+          void toggleFullscreen();
+          return;
+        }
+        return;
+      }
 
       // Cutscene skip via Enter or Space
       if (phase === "intro" || phase === "outro") {
@@ -299,13 +359,13 @@ export function PlayView({
         }
         if (e.code === "KeyR") {
           e.preventDefault();
-          mountChapter(campaignIdx, chapterIdx, carryoverEggs, autoPlay, difficulty);
+          mountChapter(campaignIdx, chapterIdx, carryoverEggs, autoPlay, difficulty, false);
           return;
         }
         if (e.code === "Enter" || e.code === "Space") {
           e.preventDefault();
           if (modalFocus === "replay") {
-            mountChapter(campaignIdx, chapterIdx, carryoverEggs, autoPlay, difficulty);
+            mountChapter(campaignIdx, chapterIdx, carryoverEggs, autoPlay, difficulty, false);
           } else {
             handleNextChapter();
           }
@@ -329,6 +389,9 @@ export function PlayView({
       } else if (e.code === "ArrowUp" || e.code === "KeyW") {
         e.preventDefault();
         inputRef.current.jump = true;
+      } else if (e.code === "ArrowDown" || e.code === "KeyS") {
+        e.preventDefault();
+        inputRef.current.crouch = true;
       } else if (e.code === "Space" || e.code === "KeyJ") {
         e.preventDefault();
         inputRef.current.poke = true;
@@ -337,7 +400,7 @@ export function PlayView({
         void toggleFullscreen();
       } else if (e.code === "KeyR" && phase === "playing") {
         e.preventDefault();
-        mountChapter(campaignIdx, chapterIdx, carryoverEggs, autoPlay, difficulty);
+        mountChapter(campaignIdx, chapterIdx, carryoverEggs, autoPlay, difficulty, false);
       }
     };
 
@@ -348,6 +411,8 @@ export function PlayView({
         inputRef.current.right = false;
       } else if (e.code === "ArrowUp" || e.code === "KeyW") {
         inputRef.current.jump = false;
+      } else if (e.code === "ArrowDown" || e.code === "KeyS") {
+        inputRef.current.crouch = false;
       } else if (e.code === "Space" || e.code === "KeyJ") {
         inputRef.current.poke = false;
       }
@@ -368,6 +433,8 @@ export function PlayView({
     handleNextChapter,
     handleRetryOrReset,
     handleSkipCutscene,
+    handleStartRealm,
+    introOpen,
     modalFocus,
     mountChapter,
     toggleFullscreen,
@@ -412,6 +479,7 @@ export function PlayView({
             remainingTimeSec: world.remainingTimeSec,
             hp: world.hero.hp,
             maxHp: world.hero.maxHp,
+            weaponId: world.hero.weaponId,
           });
         }
       }
@@ -632,7 +700,7 @@ export function PlayView({
               {chapter.direction === 1 ? "East ->" : "<- West"}
             </span>
             <span className="inline-flex items-center gap-1" title="Realm attempts remaining">
-              {Array.from({ length: MAX_ATTEMPTS }).map((_, i) => (
+              {Array.from({ length: Math.max(MAX_ATTEMPTS, attemptsLeft) }).map((_, i) => (
                 <Heart
                   key={i}
                   className={`h-3.5 w-3.5 ${
@@ -643,6 +711,12 @@ export function PlayView({
                 />
               ))}
             </span>
+            {activeWeapon && (
+              <span className="inline-flex items-center gap-1 rounded-full bg-amber-400/20 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-amber-300">
+                <Sword className="h-3 w-3" />
+                {activeWeapon.name} (+{activeWeapon.bonusDamage})
+              </span>
+            )}
           </div>
 
           <div className="flex items-center gap-4 font-mono text-[11px]">
@@ -688,12 +762,45 @@ export function PlayView({
 
         <canvas ref={canvasRef} className="block h-full w-full" />
 
+        {/* Start Gate Overlay (Timer Never Starts Until Player Presses Start!) */}
+        {hud.phase === "ready" && (
+          <div className="absolute inset-0 z-20 flex flex-col items-center justify-center bg-black/60 p-6 text-center backdrop-blur-[2px]">
+            <p className="font-mono text-xs uppercase tracking-[0.22em] text-amber-300">
+              {campaign.title} · {difficulty}
+            </p>
+            <h2 className="mt-2 text-3xl font-extrabold tracking-tight text-[#fff8eb] sm:text-4xl">
+              {chapter.title}
+            </h2>
+            <p className="mt-3 max-w-lg text-sm leading-relaxed text-[#ece3d5] sm:text-base">
+              Time limit:{" "}
+              <span className="font-mono font-bold text-amber-300">
+                {hud.remainingTimeSec.toFixed(0)}s
+              </span>{" "}
+              | Realm tool drop:{" "}
+              <span className="font-semibold text-[#fff8eb]">
+                {realmTool.name} (+{realmTool.bonusDamage} DMG)
+              </span>
+            </p>
+            <button
+              type="button"
+              onClick={handleStartRealm}
+              className="mt-6 inline-flex items-center gap-2 rounded-full bg-amber-400 px-8 py-3.5 text-sm font-extrabold tracking-wide text-[#141210] shadow-lg ring-2 ring-[#fff8eb] transition hover:bg-amber-300 active:scale-[0.98]"
+            >
+              <Play className="h-4 w-4 fill-current" />
+              Start Realm (Enter)
+            </button>
+            <p className="mt-3 font-mono text-xs text-[#d6cdc0]">
+              Duck projectiles with S / Down · Hold Jump on Eggs for Super-Bounce
+            </p>
+          </div>
+        )}
+
         {/* Cutscene Skip Pill */}
         {(hud.phase === "intro" || hud.phase === "outro") && (
           <button
             type="button"
             onClick={handleSkipCutscene}
-            className="absolute bottom-5 right-5 z-20 inline-flex items-center gap-1.5 rounded-full border border-[#fff8eb]/25 bg-black/75 px-3.5 py-1.5 text-xs font-medium text-[#fff8eb] backdrop-blur hover:bg-black"
+            className="absolute bottom-6 right-6 z-20 inline-flex items-center gap-2 rounded-full border border-[#fff8eb]/30 bg-black/80 px-4 py-2 text-xs font-semibold text-[#fff8eb] backdrop-blur hover:bg-black"
           >
             <FastForward className="h-3.5 w-3.5" />
             Skip Cutscene (Enter)
@@ -702,36 +809,42 @@ export function PlayView({
 
         {/* Chapter Complete Overlay (100% Keyboard Controlled!) */}
         {hud.phase === "chapter_complete" && (
-          <div className="absolute inset-0 z-20 flex flex-col items-center justify-center bg-black/70 p-6 text-center backdrop-blur-sm">
-            <p className="font-mono text-xs uppercase tracking-widest text-amber-400">
+          <div className="absolute inset-0 z-20 flex flex-col items-center justify-center bg-black/72 p-6 text-center backdrop-blur-sm">
+            <p className="font-mono text-xs uppercase tracking-[0.22em] text-amber-400">
               Realm Cleared ({difficulty})
             </p>
-            <h2 className="mt-1 text-2xl font-bold text-[#fff8eb]">
+            <h2 className="mt-2 text-3xl font-extrabold text-[#fff8eb] sm:text-4xl">
               {chapter.title}
             </h2>
-            <p className="mt-2 max-w-md text-sm text-[#e8dfd1]">
+            <p className="mt-3 max-w-lg text-base text-[#ece3d5]">
               Score:{" "}
-              <span className="font-mono font-semibold text-[#fff8eb]">
+              <span className="font-mono font-bold text-[#fff8eb]">
                 {hud.score}
               </span>{" "}
               | Time left:{" "}
-              <span className="font-mono text-emerald-300">
+              <span className="font-mono font-semibold text-emerald-300">
                 {hud.remainingTimeSec.toFixed(1)}s
+              </span>{" "}
+              | Lives bonus:{" "}
+              <span className="font-mono font-semibold text-amber-300">
+                +{attemptsLeft * 300}
               </span>
-              {hud.eggs > 0
-                ? ` | ${hud.eggs} unbroken egg(s) hatch next realm.`
-                : " | Clean sweep!"}
             </p>
-            <div className="mt-5 flex items-center gap-3">
+            <p className="mt-1.5 text-sm text-[#d6cdc0]">
+              {hud.eggs > 0
+                ? `${hud.eggs} unbroken egg(s) will hatch in the next realm.`
+                : "Clean sweep! Every egg cracked."}
+            </p>
+            <div className="mt-6 flex flex-wrap items-center justify-center gap-3.5">
               <button
                 type="button"
                 onClick={() =>
-                  mountChapter(campaignIdx, chapterIdx, carryoverEggs, autoPlay, difficulty)
+                  mountChapter(campaignIdx, chapterIdx, carryoverEggs, autoPlay, difficulty, false)
                 }
-                className={`rounded-full px-4 py-2 text-xs font-medium transition ${
+                className={`rounded-full px-6 py-3 text-sm font-semibold transition ${
                   modalFocus === "replay"
                     ? "bg-[#fff8eb] text-[#141210] ring-2 ring-amber-400"
-                    : "border border-[#fff8eb]/30 text-[#fff8eb] hover:bg-[#fff8eb]/10"
+                    : "border border-[#fff8eb]/35 text-[#fff8eb] hover:bg-[#fff8eb]/10"
                 }`}
               >
                 Replay (R)
@@ -739,7 +852,7 @@ export function PlayView({
               <button
                 type="button"
                 onClick={handleNextChapter}
-                className={`rounded-full px-5 py-2 text-xs font-semibold transition ${
+                className={`rounded-full px-7 py-3 text-sm font-bold transition ${
                   modalFocus === "primary"
                     ? "bg-amber-400 text-[#141210] ring-2 ring-[#fff8eb]"
                     : "border border-amber-500/60 text-amber-300 hover:bg-amber-500/20"
@@ -752,30 +865,42 @@ export function PlayView({
                     : "Play Again (Enter)"}
               </button>
             </div>
-            <p className="mt-3 font-mono text-[11px] text-[#c7beb0]">
+            <p className="mt-4 font-mono text-xs text-[#c7beb0]">
               Use Left / Right + Enter to continue without leaving fullscreen
             </p>
           </div>
         )}
 
-        {/* Realm Failed Overlay (3 Attempts Per Realm -> Back to Realm 1!) */}
+        {/* Realm Failed Overlay (Circular Attempt Badge + Larger Typography!) */}
         {hud.phase === "failed" && (
-          <div className="absolute inset-0 z-20 flex flex-col items-center justify-center bg-black/75 p-6 text-center backdrop-blur-sm">
-            <p className="font-mono text-xs uppercase tracking-widest text-red-400">
+          <div className="absolute inset-0 z-20 flex flex-col items-center justify-center bg-black/78 p-6 text-center backdrop-blur-sm">
+            <p className="font-mono text-xs uppercase tracking-[0.22em] text-red-400">
               {hud.failReason === "time" ? "Time Up | PERKELE!" : "Knocked Out!"}
             </p>
-            <h2 className="mt-1 text-2xl font-bold text-[#fff8eb]">
+            <h2 className="mt-2 text-3xl font-extrabold text-[#fff8eb] sm:text-4xl">
               {attemptsLeft > 0 ? "Realm Failed" : "Out of Attempts!"}
             </h2>
-            <p className="mt-2 max-w-md text-sm text-[#e8dfd1]">
-              {attemptsLeft > 0
-                ? `You have ${attemptsLeft} attempt${attemptsLeft > 1 ? "s" : ""} left for ${chapter.title}.`
-                : "All 3 attempts spent. Returning to Realm 1!"}
+            <p className="mt-3 max-w-lg text-base leading-relaxed text-[#ece3d5]">
+              {attemptsLeft > 0 ? (
+                <>
+                  You have{" "}
+                  <span className="mx-1 inline-flex h-8 w-8 items-center justify-center rounded-full bg-[#ea433e] align-middle font-mono text-base font-extrabold text-[#fff8eb] shadow ring-2 ring-[#fff8eb]/80">
+                    {attemptsLeft}
+                  </span>{" "}
+                  attempt{attemptsLeft > 1 ? "s" : ""} left for{" "}
+                  <span className="font-semibold text-[#fff8eb]">
+                    {chapter.title}
+                  </span>
+                  .
+                </>
+              ) : (
+                "All attempts spent. Returning to Realm 1!"
+              )}
             </p>
             <button
               type="button"
               onClick={handleRetryOrReset}
-              className="mt-5 rounded-full bg-[#ea433e] px-6 py-2.5 text-xs font-semibold text-[#fff8eb] ring-2 ring-[#fff8eb] hover:bg-[#d83732]"
+              className="mt-6 rounded-full bg-[#ea433e] px-8 py-3.5 text-sm font-bold text-[#fff8eb] shadow-lg ring-2 ring-[#fff8eb] transition hover:bg-[#d83732]"
             >
               {attemptsLeft > 0
                 ? "Retry Realm (Enter)"
@@ -788,10 +913,11 @@ export function PlayView({
       {/* Controls Bar + Touch Pad */}
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-4 py-3 text-xs text-[var(--muted)]">
         <div className="flex flex-wrap items-center gap-4 font-mono">
-          <span>Move: A / D or Arrows</span>
+          <span>Move: A / D</span>
           <span>Jump: W / Up</span>
+          <span>Duck: S / Down</span>
           <span className="font-semibold text-[var(--accent-text)]">POKE: Space / J</span>
-          <span>Continue/Skip: Enter</span>
+          <span>Start/Skip: Enter</span>
           <span>Retry: R</span>
           <span>Fullscreen: F</span>
         </div>
@@ -817,6 +943,16 @@ export function PlayView({
             aria-label="Move Right"
           >
             <ArrowRight className="h-4 w-4" />
+          </button>
+          <button
+            type="button"
+            onPointerDown={() => { inputRef.current.crouch = true; }}
+            onPointerUp={() => { inputRef.current.crouch = false; }}
+            onPointerLeave={() => { inputRef.current.crouch = false; }}
+            className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--surface-elevated)] text-[var(--text)] active:opacity-80"
+            aria-label="Duck / Crouch"
+          >
+            <ArrowDown className="h-4 w-4" />
           </button>
           <button
             type="button"

@@ -1,0 +1,1010 @@
+# POKKING | Complete Self-Contained AI Specification (llms-full.txt)
+
+This single document contains every coordinate, Z-order rule, art direction rule, animation rule, JSON Schema, canonical manifest, and production workflow needed to create a zero-error, ready-to-import POKKING character pack (`.pok.zip` or `.pok.json`) or `POKSCRIPT v1` cartoon — even if your tool cannot fetch linked sub-files.
+
+Source Entry Point: https://pokking.com/llms.txt
+Schema URL: https://pokking.com/schemas/character.v1.schema.json
+
+---
+
+# POKKING AI Character Generation Workflow
+
+Follow this exact procedure whenever a user asks you to create a new POKKING character.
+
+## Primary Deliverable Rule
+**Do NOT return only a character illustration or an image-generation prompt.**
+The primary deliverable is a **ready-to-import `.pok.zip` archive** (or a validated single-file `.pok.json` if your runtime cannot produce downloadable ZIP files).
+
+If your environment cannot fetch remote reference assets or schemas, ask the user to upload the canonical pack (https://pokking.com/packs/king_classic/king_classic.pok.zip) rather than inventing engine coordinates.
+
+## 10-Step Deterministic Workflow
+1. **Read the canonical character specification** (https://pokking.com/llms-full.txt or https://pokking.com/docs/character-anatomy.md).
+2. **Inspect the assembly, art direction, and DO/DON'T guides** (https://pokking.com/guides/assembly.png, https://pokking.com/guides/do.png, https://pokking.com/guides/dont.png).
+3. **Design an original character** matching Bauhaus geometric paper-cutout style with `#fff8eb` cream sticker outlines, flat colors, zero gradients, facing RIGHT.
+4. **Generate all required modular sprite sheets** (`head`, `torso`, `legs`, `arm`, plus optional `prop`).
+   - **Preferred (SVG Path):** Generate crisp deterministic SVGs at exact cell dimensions (`640x76`, `624x56`, `608x36`, `736x52`, `64x28`) with `viewBox="0 0 W H"` and transparent backgrounds.
+   - **Alternative (PNG Path):** Render transparent PNGs at exact aspect ratios (`8:1` cells) with zero gridlines/text/shadows.
+5. **Preserve anchors and animation continuity:** Lock `neck (40,8)`, `shoulder (52,20)`, `hip (38,46)`, and `hand (64,24)`; keep `arm` designed to sit BEHIND `torso`; keep `head` silhouette fixed while animating eyes/mouth.
+6. **Create a schema-compliant `character.json`** validating strictly against https://pokking.com/schemas/character.v1.schema.json.
+7. **Render an assembled character preview** (`preview.svg` or `preview.png`) using Z-order `legs -> prop -> arm -> torso -> head` and inspect that head, torso, arm, and legs join cleanly.
+8. **Validate dimensions, paths, and manifest properties** (every `parts.{slot}.src` resolves inside the ZIP, `schemaVersion === 1`, `frames` is `1` or `8`).
+9. **Package the character as `<id>.pok.zip`** containing `character.json`, `sheets/*`, `preview.svg` (and `preview.png` if available).
+10. **Return the downloadable `.pok.zip` archive to the user** so they can drag-and-drop it straight into POKKING Character Lab (Section 3) with zero manual fixing.
+
+
+---
+
+# POKKING Character Anatomy & Assembly Specification (v1)
+
+Visual Reference:
+- Assembly Blueprint PNG: https://pokking.com/guides/assembly.png
+- Assembled Character Preview PNG: https://pokking.com/packs/king_classic/preview.png
+- Animation Contact Sheet PNG: https://pokking.com/packs/king_classic/animation-sheet.png
+
+## 1. Coordinate Systems
+- **Per-Frame Coordinates:** Every sprite part's `pivot` and `sockets` use **top-left `(0, 0)`** inside a **single frame cell** (NOT the full 8-frame strip width!). `+X` goes right, `+Y` goes down.
+- **Puppet World Origin:** The assembled character's origin is **feet-center `(0, 0)`** on the ground line.
+- **Left-Facing Flip Transform:** Every sprite sheet MUST be drawn **facing RIGHT (`+X`)**. When walking or facing left, the engine mirrors the entire rig horizontally around feet-center using `ctx.scale(-1, 1)`.
+
+## 2. Canonical Z-Order (Back to Front)
+Exact render order in `@goker/game` (`PUPPET_LAYER_ORDER`):
+
+| Layer | Part | Attachment & Reason |
+| --- | --- | --- |
+| 1 (Back) | `legs` | Grounded at `y = 0`, `legs.pivot` locks to `torso.sockets.hip`. |
+| 2 | `prop` | Mounted at `arm.sockets.hand` (also holds picked-up realm weapons). |
+| 3 | `arm` | **DRAWN BEHIND TORSO!** Represents the far/left poking arm mounted at `torso.sockets.shoulder`, so the foreground pocketed right arm on `torso` never creates a double-right-arm overlap. |
+| 4 | `torso` | Core body root; its near shoulder cleanly hides the seam of `arm`. |
+| 5 (Front) | `head` | Mounted at `torso.sockets.neck` in front of the collar. |
+
+## 3. Exact Numeric Socket & Pivot Coordinates
+
+| Part | Strip Frames | Single Frame Size | Full 8-Frame Sheet | Pivot (Local Frame) | Parent Socket |
+| --- | --- | --- | --- | --- | --- |
+| `head` | `1` or `8` | `80 x 76` | `640 x 76` | `{ x: 40, y: 66 }` | `torso.sockets.neck = { x: 40, y: 8 }` |
+| `torso` | `1` or `8` | `78 x 56` | `624 x 56` | `{ x: 39, y: 28 }` | Root (pivots around `hip`) |
+| `legs` | `1` or `8` | `76 x 36` | `608 x 36` | `{ x: 38, y: 6 }` | `torso.sockets.hip = { x: 38, y: 46 }` |
+| `arm` | `1` or `8` | `92 x 52` | `736 x 52` | `{ x: 14, y: 28 }` | `torso.sockets.shoulder = { x: 52, y: 20 }` |
+| `prop` | `1` (optional) | `64 x 28` | `64 x 28` | `{ x: 10, y: 14 }` | `arm.sockets.hand = { x: 64, y: 24 }` |
+
+## 4. Physics Collider & Crouch Transform
+- Standard standing collider: `{ width: 72, height: 122 }` (measured upward from feet-center).
+- During **Crouch (`S` / `ArrowDown`)**: upper body shifts down by `+18px`, torso leans `+0.14 rad`, legs squash vertically to `0.72x`, and active collider height drops to `56%` so high projectiles pass safely overhead.
+- Anchor Locking Rule: Every frame of a part MUST keep its joint pixel (`neck`, `shoulder`, `hip`, `hand`) at the exact same pixel coordinate across all 8 cells so the head never detaches during walk or talk!
+
+
+---
+
+# POKKING Sprite Sheet Specification (v1)
+
+Visual Reference Guides (PNG):
+- Head Guide: https://pokking.com/packs/king_classic/guides/head-guide.png
+- Torso Guide: https://pokking.com/packs/king_classic/guides/torso-guide.png
+- Legs Guide: https://pokking.com/packs/king_classic/guides/legs-guide.png
+- Arm Guide: https://pokking.com/packs/king_classic/guides/arm-guide.png
+- Prop Guide: https://pokking.com/packs/king_classic/guides/prop-guide.png
+
+## 1. Strip Layout Rules
+- Strips are **single-row horizontal sheets** with `frames: 1` or `frames: 8`.
+- Total image width MUST equal `frameWidth * frames`, and height MUST equal `frameHeight`.
+- Example: an 8-frame `head` strip is `640 x 76` (each cell is `80 x 76`, cell `i` occupies `x = [i * 80, (i + 1) * 80]`).
+- **Transparent Background Required:** No solid backdrop boxes, no grid lines, no cell labels, and no drop shadows inside final `sheets/*` assets.
+- **No Cell Bleed:** Artwork in cell `i` MUST stay strictly inside `[i * frameWidth, (i + 1) * frameWidth]`. Crossing cell boundaries causes clipped edges during frame slicing.
+
+## 2. Canonical Frame Maps
+
+| Part | Frame 0 | Frame 1 | Frame 2 | Frame 3 | Frame 4 | Frame 5 | Frame 6 | Frame 7 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `head` | `0:idle` | `1:blink` | `2:talk1` (half) | `3:talk2` (wide) | `4:grin` | `5:shock` | `6:angry` | `7:dizzy` |
+| `torso` | `0:idle` | `1:walk1` | `2:walk2` | `3:walk3` | `4:walk4` | `5:walk5` | `6:walk6` | `7:hurt` |
+| `legs` | `0:idle` | `1:walk1` | `2:walk2` | `3:walk3` | `4:walk4` | `5:walk5` | `6:walk6` | `7:jump` |
+| `arm` | `0:idle` | `1:windup` | `2:POKE!` | `3:recoil` | `4:point` | `5:wave` | `6:hurt` | `7:cheer` |
+| `prop` | `0:prop` | — | — | — | — | — | — | — |
+
+## 3. Primary Format Recommendation
+- **SVG (`sheets/*.svg`) is the primary recommended format for AI generation.** Because POKKING uses geometric flat-polygon Bauhaus art, generating deterministic SVG strips guarantees pixel-perfect cell bounds, locked anchor joints, zero background artifacts, and tiny file sizes.
+- **PNG (`sheets/*.png`)** is fully supported (2x resolution recommended, e.g., `1280 x 152` for head) with genuine alpha transparency.
+
+
+---
+
+# POKKING Art Direction Specification
+
+Visual Reference Cards:
+- Art Direction Sheet: https://pokking.com/guides/art-direction.png
+- DO Reference: https://pokking.com/guides/do.png
+- DON'T Reference: https://pokking.com/guides/dont.png
+
+## Strict Visual Rules
+1. **Geometric Form:** Bold angular Bauhaus paper-cutout polygons. Prefer sharp straight edges, faceted silhouettes, and iconic readable shapes over organic brushwork.
+2. **Sticker Outline:** Wrap outer anatomical silhouettes in a warm cream sticker stroke `#fff8eb`, `stroke-width="3"` to `"4"`, `stroke-linejoin="miter"`.
+3. **Shading Technique:** Flat 2-tone cel shading built from crisp polygon color blocks (e.g., `jacket` + `jacketShadow`).
+4. **No Gradients / No Blur / No Cold White:**
+   - **Gradients:** Forbidden.
+   - **Soft drop shadows / Gaussian blur:** Forbidden.
+   - **Cold pure `#ffffff`:** Avoid; use warm cream `#fff8eb` for outlines and highlights.
+5. **Perspective & Camera Angle:** Pure flat 2D orthographic side-profile, facing **RIGHT (`+X`)**. Never draw 3/4 view or front-facing poses.
+6. **Body Proportions:** Total standing height ~`122px`, width ~`72px`. Oversized expressive head (~`60%` visual focus), compact boxy torso (~`44%`), stubby graphic boots (~`28%`), and a strong reaching poke arm.
+7. **Palette Discipline:** Pick 5-7 high-contrast flat colors per character (skin, hair, primary outfit, shadow outfit, pants, boots, gloves/accents) and keep those exact hex colors identical across every frame.
+8. **Silhouette Identity:** Keep the character's hair, hat, glasses, or signature silhouette geometry consistent across all 8 frames so animations read as one cohesive puppet.
+
+
+---
+
+# POKKING Animation Continuity & Combat Rules
+
+Reference Contact Sheet: https://pokking.com/packs/king_classic/animation-sheet.png
+
+## 1. Frame Continuity Rules
+- **Frames are NOT independent character illustrations.** Every cell in a strip is a controlled pose delta of the exact same puppet.
+- **Head (frames 0-7):** Keep head contour, hair, and neck bottom locked around `pivot (40, 66)`. Change ONLY eyes, eyebrows, and mouth (plus subtle `-10 deg` tilt on `7:dizzy`).
+- **Torso & Legs Walk Sync (frames 1-6):** `torso` frames `1..6` and `legs` frames `1..6` advance on the **same `walkPhase` counter**. Keep torso sway subtle (`+-2.5px`) while legs complete a clean alternating stride loop where feet stay near `y = 30..32` in the `76x36` frame.
+- **Jump & Crouch:** `legs` frame `7:jump` tucks boots up cleanly. During crouch, the engine also compresses `legs` vertically (`0.72x`) and drops the upper body by `+18px`.
+
+## 2. Single-Frame (`frames: 1`) Fallback Behavior
+When a part declares `frames: 1`:
+- Engine always renders frame `0` and applies procedural life automatically:
+  - Subtle breathing bob (`idle`), rhythmic bounce + sway (`walk`), and recoil tilt (`hurt`).
+  - On a 1-frame `head`, talking automatically draws a crisp animated cartoon mouth overlay near the front jaw (`syntheticMouthOpen`).
+- For maximum polish, provide 8 frames for `head`, `legs`, and `arm` (and 1 or 8 frames for `torso`).
+
+## 3. POKE Attack Timing & Reach
+- Total poke duration: `12 ticks` at `30 FPS` (`0.40s`).
+  - `progress 0.00..0.25`: Frame `1:windup` (`armThrustX = -6px`).
+  - `progress 0.25..0.72`: Frame `2:POKE!` (`armThrustX = +18px`, **active hitbox window**!).
+  - `progress 0.72..1.00`: Frame `3:recoil` (`armThrustX = +5px`).
+- Maximum finger extension on `arm` frame `2` should reach near `x = 84..90` inside the `92x52` cell without clipping past `x = 92`.
+- Base active poke hitbox extends `pokeReach` (`56px`) forward from the front collider edge, plus any picked-up realm weapon's `bonusReach` (`+8px` to `+24px`).
+
+
+---
+
+# POKKING Canonical Character Manifest (`king_classic`)
+
+Machine-readable JSON Schema: https://pokking.com/schemas/character.v1.schema.json
+Direct Manifest JSON: https://pokking.com/packs/king_classic/character.json
+Downloadable Pack (.pok.zip): https://pokking.com/packs/king_classic/king_classic.pok.zip
+
+## `.pok.zip` vs `.pok.json` Format Difference
+
+| Format | Best For | How Assets Are Stored |
+| --- | --- | --- |
+| **`.pok.zip`** (Recommended Deliverable) | AI chats, sharing, Character Lab drag-and-drop | Standard ZIP containing `character.json` (with relative paths `sheets/head.svg` or `sheets/head.png`), `sheets/*`, `guides/*`, `preview.png`, and `AI-INSTRUCTIONS.md`. |
+| **`.pok.json`** (Single-File JSON) | Quick copy-paste into Character Lab text box | Single JSON file where every `parts.{slot}.src` is an inline `data:image/svg+xml;utf8,...` (with `#` encoded as `%23`) or `data:image/png;base64,...` URI. |
+
+## Canonical `character.json` (`king_classic`)
+
+```json
+{
+  "schemaVersion": 1,
+  "id": "king_classic",
+  "name": "Classic Pokking",
+  "author": "goker",
+  "description": "The original geometric cutout King with an 8-frame expressive head and signature Poke arm.",
+  "scale": 1,
+  "collider": {
+    "width": 72,
+    "height": 122
+  },
+  "pokeReach": 56,
+  "sockets": {
+    "neck": {
+      "x": 40,
+      "y": 8
+    },
+    "shoulder": {
+      "x": 52,
+      "y": 20
+    },
+    "hip": {
+      "x": 38,
+      "y": 46
+    },
+    "hand": {
+      "x": 64,
+      "y": 24
+    }
+  },
+  "parts": {
+    "head": {
+      "src": "sheets/head.svg",
+      "frames": 8,
+      "frameWidth": 80,
+      "frameHeight": 76,
+      "pivot": {
+        "x": 40,
+        "y": 66
+      }
+    },
+    "torso": {
+      "src": "sheets/torso.svg",
+      "frames": 8,
+      "frameWidth": 78,
+      "frameHeight": 56,
+      "pivot": {
+        "x": 39,
+        "y": 28
+      }
+    },
+    "legs": {
+      "src": "sheets/legs.svg",
+      "frames": 8,
+      "frameWidth": 76,
+      "frameHeight": 36,
+      "pivot": {
+        "x": 38,
+        "y": 6
+      }
+    },
+    "arm": {
+      "src": "sheets/arm.svg",
+      "frames": 8,
+      "frameWidth": 92,
+      "frameHeight": 52,
+      "pivot": {
+        "x": 14,
+        "y": 28
+      }
+    },
+    "prop": {
+      "src": "sheets/prop.svg",
+      "frames": 1,
+      "frameWidth": 64,
+      "frameHeight": 28,
+      "pivot": {
+        "x": 10,
+        "y": 14
+      }
+    }
+  }
+}
+```
+
+
+---
+
+## Machine-Readable JSON Schema (`character.v1.schema.json`)
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://pokking.com/schemas/character.v1.schema.json",
+  "title": "POKKING Character Manifest (v1)",
+  "description": "Canonical character manifest used by @goker/game and POKKING. Works both as a standalone .pok.json (with inline data:image/* URIs) and as character.json inside a .pok.zip archive (with relative sheets/*.svg or sheets/*.png paths). Canonical Z-order back-to-front: legs -> prop -> arm -> torso -> head.",
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "id",
+    "name",
+    "collider",
+    "sockets",
+    "parts"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": {
+      "const": 1,
+      "description": "Must be integer 1 for POKKING v1 manifests."
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9_-]{1,64}$",
+      "description": "Unique slug used in POKSCRIPT casts and roster storage (e.g. 'chef_pigeon')."
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80,
+      "description": "Human-readable display name."
+    },
+    "author": {
+      "type": "string",
+      "maxLength": 80,
+      "description": "Optional creator handle."
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 280,
+      "description": "Optional short character pitch."
+    },
+    "scale": {
+      "type": "number",
+      "minimum": 0.35,
+      "maximum": 3,
+      "default": 1,
+      "description": "Overall puppet scale multiplier (1.0 standard hero/enemy, ~1.32 boss)."
+    },
+    "collider": {
+      "type": "object",
+      "required": [
+        "width",
+        "height"
+      ],
+      "additionalProperties": false,
+      "default": {
+        "width": 72,
+        "height": 122
+      },
+      "description": "Logical physics bounding box centered horizontally at feet (0, 0).",
+      "properties": {
+        "width": {
+          "type": "number",
+          "minimum": 24,
+          "maximum": 220,
+          "default": 72
+        },
+        "height": {
+          "type": "number",
+          "minimum": 48,
+          "maximum": 280,
+          "default": 122
+        }
+      }
+    },
+    "pokeReach": {
+      "type": "number",
+      "minimum": 20,
+      "maximum": 160,
+      "default": 56,
+      "description": "Active horizontal poke hitbox extension beyond the front collider edge."
+    },
+    "sockets": {
+      "type": "object",
+      "required": [
+        "neck",
+        "shoulder",
+        "hip",
+        "hand"
+      ],
+      "additionalProperties": false,
+      "default": {
+        "neck": {
+          "x": 40,
+          "y": 8
+        },
+        "shoulder": {
+          "x": 52,
+          "y": 20
+        },
+        "hip": {
+          "x": 38,
+          "y": 46
+        },
+        "hand": {
+          "x": 64,
+          "y": 24
+        }
+      },
+      "description": "Attachment coordinates. neck, shoulder, and hip are in TORSO single-frame coordinates (top-left 0,0). hand is in ARM single-frame coordinates (top-left 0,0).",
+      "properties": {
+        "neck": {
+          "type": "object",
+          "required": [
+            "x",
+            "y"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "x": {
+              "type": "number",
+              "description": "Horizontal coordinate in logical design pixels (origin: top-left)."
+            },
+            "y": {
+              "type": "number",
+              "description": "Vertical coordinate in logical design pixels (origin: top-left)."
+            }
+          },
+          "default": {
+            "x": 40,
+            "y": 8
+          },
+          "description": "Torso-local anchor where head.pivot attaches."
+        },
+        "shoulder": {
+          "type": "object",
+          "required": [
+            "x",
+            "y"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "x": {
+              "type": "number",
+              "description": "Horizontal coordinate in logical design pixels (origin: top-left)."
+            },
+            "y": {
+              "type": "number",
+              "description": "Vertical coordinate in logical design pixels (origin: top-left)."
+            }
+          },
+          "default": {
+            "x": 52,
+            "y": 20
+          },
+          "description": "Torso-local anchor where arm.pivot attaches (arm renders BEHIND torso)."
+        },
+        "hip": {
+          "type": "object",
+          "required": [
+            "x",
+            "y"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "x": {
+              "type": "number",
+              "description": "Horizontal coordinate in logical design pixels (origin: top-left)."
+            },
+            "y": {
+              "type": "number",
+              "description": "Vertical coordinate in logical design pixels (origin: top-left)."
+            }
+          },
+          "default": {
+            "x": 38,
+            "y": 46
+          },
+          "description": "Torso-local anchor where legs.pivot attaches."
+        },
+        "hand": {
+          "type": "object",
+          "required": [
+            "x",
+            "y"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "x": {
+              "type": "number",
+              "description": "Horizontal coordinate in logical design pixels (origin: top-left)."
+            },
+            "y": {
+              "type": "number",
+              "description": "Vertical coordinate in logical design pixels (origin: top-left)."
+            }
+          },
+          "default": {
+            "x": 64,
+            "y": 24
+          },
+          "description": "Arm-local anchor where prop.pivot (or picked-up realm weapon) attaches."
+        }
+      }
+    },
+    "parts": {
+      "type": "object",
+      "required": [
+        "head",
+        "torso",
+        "legs",
+        "arm"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "head": {
+          "type": "object",
+          "required": [
+            "src",
+            "frames",
+            "frameWidth",
+            "frameHeight",
+            "pivot"
+          ],
+          "additionalProperties": false,
+          "description": "Modular head strip (0:idle, 1:blink, 2:talk1, 3:talk2, 4:grin, 5:shock, 6:angry, 7:dizzy).",
+          "properties": {
+            "src": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Inside .pok.zip: relative path such as 'sheets/head.svg' or 'sheets/head.png'. Inside standalone .pok.json: inline 'data:image/svg+xml;utf8,...', 'data:image/png;base64,...', or absolute HTTPS URL."
+            },
+            "frames": {
+              "type": "integer",
+              "enum": [
+                1,
+                8
+              ],
+              "default": 8,
+              "description": "Number of equal-width horizontal cells in the strip. 1 = static frame (engine applies procedural bob/tilt + synthetic mouth on head), 8 = full animated strip (total strip width = frameWidth * 8)."
+            },
+            "frameWidth": {
+              "type": "number",
+              "minimum": 8,
+              "maximum": 512,
+              "default": 80,
+              "description": "Logical width of a single frame cell in puppet design pixels."
+            },
+            "frameHeight": {
+              "type": "number",
+              "minimum": 8,
+              "maximum": 512,
+              "default": 76,
+              "description": "Logical height of a single frame cell in puppet design pixels."
+            },
+            "pivot": {
+              "type": "object",
+              "required": [
+                "x",
+                "y"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "x": {
+                  "type": "number",
+                  "description": "Horizontal coordinate in logical design pixels (origin: top-left)."
+                },
+                "y": {
+                  "type": "number",
+                  "description": "Vertical coordinate in logical design pixels (origin: top-left)."
+                }
+              },
+              "default": {
+                "x": 40,
+                "y": 66
+              },
+              "description": "Anchor pivot inside a single frame (top-left origin) that locks onto the parent socket."
+            },
+            "offset": {
+              "type": "object",
+              "required": [
+                "x",
+                "y"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "x": {
+                  "type": "number",
+                  "description": "Horizontal coordinate in logical design pixels (origin: top-left)."
+                },
+                "y": {
+                  "type": "number",
+                  "description": "Vertical coordinate in logical design pixels (origin: top-left)."
+                }
+              },
+              "default": {
+                "x": 0,
+                "y": 0
+              },
+              "description": "Optional fine-tuning pixel nudge applied after socket mounting."
+            },
+            "scale": {
+              "type": "number",
+              "minimum": 0.4,
+              "maximum": 2.5,
+              "default": 1,
+              "description": "Optional per-part scale multiplier."
+            }
+          }
+        },
+        "torso": {
+          "type": "object",
+          "required": [
+            "src",
+            "frames",
+            "frameWidth",
+            "frameHeight",
+            "pivot"
+          ],
+          "additionalProperties": false,
+          "description": "Modular torso strip (0:idle, 1:walk1, 2:walk2, 3:walk3, 4:walk4, 5:walk5, 6:walk6, 7:hurt).",
+          "properties": {
+            "src": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Inside .pok.zip: relative path such as 'sheets/torso.svg' or 'sheets/torso.png'. Inside standalone .pok.json: inline 'data:image/svg+xml;utf8,...', 'data:image/png;base64,...', or absolute HTTPS URL."
+            },
+            "frames": {
+              "type": "integer",
+              "enum": [
+                1,
+                8
+              ],
+              "default": 8,
+              "description": "Number of equal-width horizontal cells in the strip. 1 = static frame (engine applies procedural bob/tilt + synthetic mouth on head), 8 = full animated strip (total strip width = frameWidth * 8)."
+            },
+            "frameWidth": {
+              "type": "number",
+              "minimum": 8,
+              "maximum": 512,
+              "default": 78,
+              "description": "Logical width of a single frame cell in puppet design pixels."
+            },
+            "frameHeight": {
+              "type": "number",
+              "minimum": 8,
+              "maximum": 512,
+              "default": 56,
+              "description": "Logical height of a single frame cell in puppet design pixels."
+            },
+            "pivot": {
+              "type": "object",
+              "required": [
+                "x",
+                "y"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "x": {
+                  "type": "number",
+                  "description": "Horizontal coordinate in logical design pixels (origin: top-left)."
+                },
+                "y": {
+                  "type": "number",
+                  "description": "Vertical coordinate in logical design pixels (origin: top-left)."
+                }
+              },
+              "default": {
+                "x": 39,
+                "y": 28
+              },
+              "description": "Anchor pivot inside a single frame (top-left origin) that locks onto the parent socket."
+            },
+            "offset": {
+              "type": "object",
+              "required": [
+                "x",
+                "y"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "x": {
+                  "type": "number",
+                  "description": "Horizontal coordinate in logical design pixels (origin: top-left)."
+                },
+                "y": {
+                  "type": "number",
+                  "description": "Vertical coordinate in logical design pixels (origin: top-left)."
+                }
+              },
+              "default": {
+                "x": 0,
+                "y": 0
+              },
+              "description": "Optional fine-tuning pixel nudge applied after socket mounting."
+            },
+            "scale": {
+              "type": "number",
+              "minimum": 0.4,
+              "maximum": 2.5,
+              "default": 1,
+              "description": "Optional per-part scale multiplier."
+            }
+          }
+        },
+        "legs": {
+          "type": "object",
+          "required": [
+            "src",
+            "frames",
+            "frameWidth",
+            "frameHeight",
+            "pivot"
+          ],
+          "additionalProperties": false,
+          "description": "Modular legs strip (0:idle, 1:walk1, 2:walk2, 3:walk3, 4:walk4, 5:walk5, 6:walk6, 7:jump).",
+          "properties": {
+            "src": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Inside .pok.zip: relative path such as 'sheets/legs.svg' or 'sheets/legs.png'. Inside standalone .pok.json: inline 'data:image/svg+xml;utf8,...', 'data:image/png;base64,...', or absolute HTTPS URL."
+            },
+            "frames": {
+              "type": "integer",
+              "enum": [
+                1,
+                8
+              ],
+              "default": 8,
+              "description": "Number of equal-width horizontal cells in the strip. 1 = static frame (engine applies procedural bob/tilt + synthetic mouth on head), 8 = full animated strip (total strip width = frameWidth * 8)."
+            },
+            "frameWidth": {
+              "type": "number",
+              "minimum": 8,
+              "maximum": 512,
+              "default": 76,
+              "description": "Logical width of a single frame cell in puppet design pixels."
+            },
+            "frameHeight": {
+              "type": "number",
+              "minimum": 8,
+              "maximum": 512,
+              "default": 36,
+              "description": "Logical height of a single frame cell in puppet design pixels."
+            },
+            "pivot": {
+              "type": "object",
+              "required": [
+                "x",
+                "y"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "x": {
+                  "type": "number",
+                  "description": "Horizontal coordinate in logical design pixels (origin: top-left)."
+                },
+                "y": {
+                  "type": "number",
+                  "description": "Vertical coordinate in logical design pixels (origin: top-left)."
+                }
+              },
+              "default": {
+                "x": 38,
+                "y": 6
+              },
+              "description": "Anchor pivot inside a single frame (top-left origin) that locks onto the parent socket."
+            },
+            "offset": {
+              "type": "object",
+              "required": [
+                "x",
+                "y"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "x": {
+                  "type": "number",
+                  "description": "Horizontal coordinate in logical design pixels (origin: top-left)."
+                },
+                "y": {
+                  "type": "number",
+                  "description": "Vertical coordinate in logical design pixels (origin: top-left)."
+                }
+              },
+              "default": {
+                "x": 0,
+                "y": 0
+              },
+              "description": "Optional fine-tuning pixel nudge applied after socket mounting."
+            },
+            "scale": {
+              "type": "number",
+              "minimum": 0.4,
+              "maximum": 2.5,
+              "default": 1,
+              "description": "Optional per-part scale multiplier."
+            }
+          }
+        },
+        "arm": {
+          "type": "object",
+          "required": [
+            "src",
+            "frames",
+            "frameWidth",
+            "frameHeight",
+            "pivot"
+          ],
+          "additionalProperties": false,
+          "description": "Modular arm strip (0:idle, 1:windup, 2:POKE!, 3:recoil, 4:point, 5:wave, 6:hurt, 7:cheer).",
+          "properties": {
+            "src": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Inside .pok.zip: relative path such as 'sheets/arm.svg' or 'sheets/arm.png'. Inside standalone .pok.json: inline 'data:image/svg+xml;utf8,...', 'data:image/png;base64,...', or absolute HTTPS URL."
+            },
+            "frames": {
+              "type": "integer",
+              "enum": [
+                1,
+                8
+              ],
+              "default": 8,
+              "description": "Number of equal-width horizontal cells in the strip. 1 = static frame (engine applies procedural bob/tilt + synthetic mouth on head), 8 = full animated strip (total strip width = frameWidth * 8)."
+            },
+            "frameWidth": {
+              "type": "number",
+              "minimum": 8,
+              "maximum": 512,
+              "default": 92,
+              "description": "Logical width of a single frame cell in puppet design pixels."
+            },
+            "frameHeight": {
+              "type": "number",
+              "minimum": 8,
+              "maximum": 512,
+              "default": 52,
+              "description": "Logical height of a single frame cell in puppet design pixels."
+            },
+            "pivot": {
+              "type": "object",
+              "required": [
+                "x",
+                "y"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "x": {
+                  "type": "number",
+                  "description": "Horizontal coordinate in logical design pixels (origin: top-left)."
+                },
+                "y": {
+                  "type": "number",
+                  "description": "Vertical coordinate in logical design pixels (origin: top-left)."
+                }
+              },
+              "default": {
+                "x": 14,
+                "y": 28
+              },
+              "description": "Anchor pivot inside a single frame (top-left origin) that locks onto the parent socket."
+            },
+            "offset": {
+              "type": "object",
+              "required": [
+                "x",
+                "y"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "x": {
+                  "type": "number",
+                  "description": "Horizontal coordinate in logical design pixels (origin: top-left)."
+                },
+                "y": {
+                  "type": "number",
+                  "description": "Vertical coordinate in logical design pixels (origin: top-left)."
+                }
+              },
+              "default": {
+                "x": 0,
+                "y": 0
+              },
+              "description": "Optional fine-tuning pixel nudge applied after socket mounting."
+            },
+            "scale": {
+              "type": "number",
+              "minimum": 0.4,
+              "maximum": 2.5,
+              "default": 1,
+              "description": "Optional per-part scale multiplier."
+            }
+          }
+        },
+        "prop": {
+          "type": "object",
+          "required": [
+            "src",
+            "frames",
+            "frameWidth",
+            "frameHeight",
+            "pivot"
+          ],
+          "additionalProperties": false,
+          "description": "Modular prop strip (0:prop).",
+          "properties": {
+            "src": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Inside .pok.zip: relative path such as 'sheets/prop.svg' or 'sheets/prop.png'. Inside standalone .pok.json: inline 'data:image/svg+xml;utf8,...', 'data:image/png;base64,...', or absolute HTTPS URL."
+            },
+            "frames": {
+              "type": "integer",
+              "enum": [
+                1,
+                8
+              ],
+              "default": 1,
+              "description": "Number of equal-width horizontal cells in the strip. 1 = static frame (engine applies procedural bob/tilt + synthetic mouth on head), 8 = full animated strip (total strip width = frameWidth * 8)."
+            },
+            "frameWidth": {
+              "type": "number",
+              "minimum": 8,
+              "maximum": 512,
+              "default": 64,
+              "description": "Logical width of a single frame cell in puppet design pixels."
+            },
+            "frameHeight": {
+              "type": "number",
+              "minimum": 8,
+              "maximum": 512,
+              "default": 28,
+              "description": "Logical height of a single frame cell in puppet design pixels."
+            },
+            "pivot": {
+              "type": "object",
+              "required": [
+                "x",
+                "y"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "x": {
+                  "type": "number",
+                  "description": "Horizontal coordinate in logical design pixels (origin: top-left)."
+                },
+                "y": {
+                  "type": "number",
+                  "description": "Vertical coordinate in logical design pixels (origin: top-left)."
+                }
+              },
+              "default": {
+                "x": 10,
+                "y": 14
+              },
+              "description": "Anchor pivot inside a single frame (top-left origin) that locks onto the parent socket."
+            },
+            "offset": {
+              "type": "object",
+              "required": [
+                "x",
+                "y"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "x": {
+                  "type": "number",
+                  "description": "Horizontal coordinate in logical design pixels (origin: top-left)."
+                },
+                "y": {
+                  "type": "number",
+                  "description": "Vertical coordinate in logical design pixels (origin: top-left)."
+                }
+              },
+              "default": {
+                "x": 0,
+                "y": 0
+              },
+              "description": "Optional fine-tuning pixel nudge applied after socket mounting."
+            },
+            "scale": {
+              "type": "number",
+              "minimum": 0.4,
+              "maximum": 2.5,
+              "default": 1,
+              "description": "Optional per-part scale multiplier."
+            }
+          }
+        }
+      }
+    }
+  }
+}
+```
+
+---
+
+# POKKING POKSCRIPT v1 Story & WebM Syntax
+
+Write a short 10-to-20 second Pokking 2D cartoon skit using POKSCRIPT v1.
+Output ONLY the plain POKSCRIPT text block.
+
+Syntax:
+title: Scene Title
+aspect: 9:16   (or 16:9)
+realm: skyfall-meadow   (options: skyfall-meadow, copper-canyon, foggy-pinewoods, amber-ruins, iron-bridge, crimson-wastes, obsidian-gate, the-citadel)
+
+cast:
+  hero: king_classic @ x:200 face:right
+  rival: shadow_raider @ x:520 face:left
+
+Timed beats (seconds + actor + command):
+  0.0s hero enter sky          (enter: sky | left | right)
+  0.8s hero say "Hello!" 1.8s  (speech bubble + automatic mouth animation)
+  2.7s hero walk right 1.2s    (walk: left | right + duration)
+  4.0s hero poke               (signature forward poke!)
+  4.1s rival react surprised 1.0s  (react: neutral|grin|surprised|angry|dizzy)
+  4.2s rival jump
+  4.5s rival say "HEY!" 1.5s
+  6.0s hero emote cheer 1.2s   (emote: point|wave|hurt|cheer)
+  6.0s camera shake 0.4s       (camera: shake <dur> | zoom <factor>)
+
+Skit idea: [DESCRIBE YOUR COMEDY SKIT OR STORY HERE]
+
+## Voice Audio Sync Extension
+Attach any reachable `.mp3`, `.wav`, or `.ogg` file to a `say` line and the speech bubble + mouth animation stay synced to the real audio duration (and record into the WebM export!):
+
+```text
+0.8s hero say "They poked everything!" audio:https://example.com/line1.mp3
+```
+
+## Available Realms & Signature Weapons
+- `skyfall-meadow` (Realm tool: Oak Stick, +1 DMG, +8px reach)
+- `copper-canyon` (Realm tool: Copper Pipe, +1 DMG, +12px reach)
+- `foggy-pinewoods` (Realm tool: Pine Branch, +1 DMG, +14px reach)
+- `amber-ruins` (Realm tool: Stone Mace, +2 DMG, +12px reach)
+- `iron-bridge` (Realm tool: Iron Crowbar, +2 DMG, +16px reach)
+- `crimson-wastes` (Realm tool: Crimson Pike, +2 DMG, +20px reach)
+- `obsidian-gate` (Realm tool: Obsidian Halberd, +3 DMG, +20px reach)
+- `the-citadel` (Realm tool: Sacred Scepter, +3 DMG, +24px reach)
+
