@@ -41,7 +41,7 @@ Note the distinction between **JSON property path** (all `sockets.*` live at man
 | Legs pivot | `parts.legs.pivot` | `legs` frame (`76x36`) | `{ "x": 32, "y": 4 }` |
 | Arm pivot | `parts.arm.pivot` | `arm` frame (`92x52`) | `{ "x": 10, "y": 28 }` |
 | Prop pivot | `parts.prop.pivot` | `prop` frame (`62x28`) | `{ "x": 2, "y": 14 }` |
-| Neck socket | `sockets.neck` | `torso` frame (`78x56`) | `{ "x": 40, "y": 12 }` |
+| Neck socket | `sockets.neck` | `torso` frame (`78x56`) | `{ "x": 40, "y": 13.5 }` |
 | Shoulder socket | `sockets.shoulder` | `torso` frame (`78x56`) | `{ "x": 70, "y": 28 }` |
 | Hip socket | `sockets.hip` | `torso` frame (`78x56`) | `{ "x": 38, "y": 46 }` |
 | Hand socket | `sockets.hand` | `arm` frame (`92x52`) | `{ "x": 74, "y": 25 }` |

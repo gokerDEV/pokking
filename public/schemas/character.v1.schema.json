@@ -92,7 +92,7 @@
       "default": {
         "neck": {
           "x": 40,
-          "y": 12
+          "y": 13.5
         },
         "shoulder": {
           "x": 70,
@@ -128,7 +128,7 @@
           },
           "default": {
             "x": 40,
-            "y": 12
+            "y": 13.5
           },
           "description": "Torso-local anchor where head.pivot attaches."
         },

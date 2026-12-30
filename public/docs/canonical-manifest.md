@@ -34,7 +34,7 @@ Downloadable Pack (.pok.zip): https://pokking.com/packs/king_classic/king_classi
   "sockets": {
     "neck": {
       "x": 40,
-      "y": 12
+      "y": 13.5
     },
     "shoulder": {
       "x": 70,

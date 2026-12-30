@@ -4,5 +4,5 @@
         <rect x="0" y="28" width="62" height="22" fill="#1c1917" stroke="#302b27"/>
         <text x="31" y="42" text-anchor="middle" font-family="monospace" font-size="10" font-weight="700" fill="#fff8eb">0:prop</text>
       
-    <g> <rect x="2" y="4" width="5" height="20" fill="#5E7075"/> <polygon points="9,10 51,10 60,13 9,13" fill="#5E7075"/> <polygon points="9,15 60,15 51,18 9,18" fill="#5E7075"/> </g>
+    <g><g stroke="#fff8eb" stroke-width="5.2" stroke-linejoin="round" stroke-linecap="round"> <rect x="4" y="4" width="4.5" height="20" fill="#fff8eb"/> <polygon points="10.5,10 51,10 59,13 10.5,13" fill="#fff8eb"/> <polygon points="10.5,15 59,15 51,18 10.5,18" fill="#fff8eb"/> </g><g> <rect x="4" y="4" width="4.5" height="20" fill="#5E7075"/> <polygon points="10.5,10 51,10 59,13 10.5,13" fill="#5E7075"/> <polygon points="10.5,15 59,15 51,18 10.5,18" fill="#5E7075"/> </g></g>
   </svg>
