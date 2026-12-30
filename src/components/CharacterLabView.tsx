@@ -114,9 +114,9 @@ export function CharacterLabView({
       specId: draft.id,
       role: "hero",
       x: 240,
-      y: 255,
+      y: 274,
       facing: 1,
-      scale: 1.5,
+      scale: 1.4,
       propVisible: false,
     }),
   );
@@ -129,6 +129,7 @@ export function CharacterLabView({
       draft.parts.legs.src,
       draft.parts.arm.src,
       ...(draft.parts.prop ? [draft.parts.prop.src] : []),
+      ...(draft.crownSrc ? [draft.crownSrc] : []),
     ];
     void assetCache.preloadAll(urls);
   }, [draft, assetCache]);
