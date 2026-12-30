@@ -1,10 +1,51 @@
 # POKKING | AI Character & Story Creation Entry Point (llms.txt)
 
-POKKING (https://pokking.com) is a 2D playable cartoon, modular character lab, and browser WebM story studio powered by `@goker/game`.
-Give this URL and any character concept to ChatGPT, Gemini, or Claude to generate a ready-to-import `.pok.zip` character pack or `POKSCRIPT v1` cartoon skit.
+Specification version: 1.0 | Revision: 2026-12-31
 
-> **Need everything in one file?** Read the self-contained single-file specification:
+POKKING (https://pokking.com) is a 2D playable cartoon, modular character lab, and browser WebM story studio powered by `@goker/game`.
+Give this URL and any character concept to ChatGPT, Gemini, or Claude to generate a ready-to-import `.pok.zip` character pack (or fallback inline-SVG `.pok.json`) or a `POKSCRIPT v1` cartoon skit.
+
+> **Complete single-file specification (includes full JSON Schema + real SVG code examples):**
 > https://pokking.com/llms-full.txt
+
+---
+
+## Self-Sufficient Quick Technical Summary (Works Even Without Following Sub-Links)
+
+- **Z-Order (Back to Front):** `legs -> prop -> arm -> torso -> head` (**`arm` renders BEHIND `torso`** so the foreground pocketed arm on `torso` never overlaps into two right arms).
+- **Orientation & Mirroring:** Draw ALL frames facing **RIGHT (`+X`)** on a **transparent background**; engine mirrors left with `ctx.scale(-1, 1)` around feet-center `(0, 0)`.
+- **Exact Ground Line:** In `legs` (`76x36`, `pivot.y = 6`), bottom edge `y = 36` sits directly on world ground `y = 0`. Draw standing boot soles along `y = 32..35`.
+- **Root-Level `sockets` (local frame pixels, top-left `0,0`):**
+  - `sockets.neck = { x: 40, y: 8 }` (in `torso` frame)
+  - `sockets.shoulder = { x: 52, y: 20 }` (in `torso` frame)
+  - `sockets.hip = { x: 38, y: 46 }` (in `torso` frame; upper body rotates around hip)
+  - `sockets.hand = { x: 64, y: 24 }` (in `arm` frame; engine translates attached props with `armThrustX` / `armLiftY`)
+- **Part Dimensions, Allowed `frames`, and Pivots (1x logical px; 2x Retina PNGs scale automatically if aspect ratio matches):**
+  - `head`: `80x76`, `frames: 1|8` (`640x76`), `pivot: { x: 40, y: 66 }` | `0:idle, 1:blink, 2:talk1, 3:talk2, 4:grin, 5:shock, 6:angry, 7:dizzy`
+  - `torso`: `78x56`, `frames: 1|8` (`624x56`), `pivot: { x: 39, y: 28 }` | `0:idle, 1:walk1, 2:walk2, 3:walk3, 4:walk4, 5:walk5, 6:walk6, 7:hurt`
+  - `legs`: `76x36`, `frames: 1|8` (`608x36`), `pivot: { x: 38, y: 6 }` | `0:idle, 1:walk1, 2:walk2, 3:walk3, 4:walk4, 5:walk5, 6:walk6, 7:jump`
+  - `arm`: `92x52`, `frames: 1|8` (`736x52`), `pivot: { x: 14, y: 28 }` | `0:idle, 1:windup, 2:POKE!, 3:recoil, 4:point, 5:wave, 6:hurt, 7:cheer`
+  - `prop` (optional): `64x28`, `frames: 1` (const), `pivot: { x: 10, y: 14 }` | `0:prop`
+- **SVG Art Rules (Primary Format):** `<svg xmlns="http://www.w3.org/2000/svg" width="W" height="H" viewBox="0 0 W H">`, flat Bauhaus polygons, warm cream sticker stroke `stroke="#fff8eb" stroke-width="3.5" stroke-linejoin="miter"`, NO gradients, NO shadows, NO cell bleed across `i * frameWidth`.
+
+### Minimal Valid `character.json` (place at ZIP root alongside `sheets/`)
+```json
+{
+  "schemaVersion": 1,
+  "id": "my_character",
+  "name": "My Character",
+  "scale": 1,
+  "collider": { "width": 72, "height": 122 },
+  "pokeReach": 56,
+  "sockets": { "neck": { "x": 40, "y": 8 }, "shoulder": { "x": 52, "y": 20 }, "hip": { "x": 38, "y": 46 }, "hand": { "x": 64, "y": 24 } },
+  "parts": {
+    "head":  { "src": "sheets/head.svg",  "frames": 8, "frameWidth": 80, "frameHeight": 76, "pivot": { "x": 40, "y": 66 } },
+    "torso": { "src": "sheets/torso.svg", "frames": 8, "frameWidth": 78, "frameHeight": 56, "pivot": { "x": 39, "y": 28 } },
+    "legs":  { "src": "sheets/legs.svg",  "frames": 8, "frameWidth": 76, "frameHeight": 36, "pivot": { "x": 38, "y": 6 } },
+    "arm":   { "src": "sheets/arm.svg",   "frames": 8, "frameWidth": 92, "frameHeight": 52, "pivot": { "x": 14, "y": 28 } }
+  }
+}
+```
 
 ---
 
@@ -12,12 +53,12 @@ Give this URL and any character concept to ChatGPT, Gemini, or Claude to generat
 - Full Self-Contained Spec: https://pokking.com/llms-full.txt
 - Character Generation Protocol: https://pokking.com/docs/character-generation.md
 - Anatomy, Coordinates & Z-Order: https://pokking.com/docs/character-anatomy.md
-- Sprite Sheet Dimensions & Frame Maps: https://pokking.com/docs/sprite-sheets.md
+- Sprite Sheet Dimensions, Resolution & SVG Examples: https://pokking.com/docs/sprite-sheets.md
 - Art Direction Rules: https://pokking.com/docs/art-direction.md
 - Animation Continuity & Combat Rules: https://pokking.com/docs/animation.md
-- Canonical Manifest (Markdown): https://pokking.com/docs/canonical-manifest.md
-- POKSCRIPT v1 Video Syntax: https://pokking.com/docs/pokscript.md
-- Machine-Readable JSON Schema: https://pokking.com/schemas/character.v1.schema.json
+- Canonical Manifest & Two-Stage Validation: https://pokking.com/docs/canonical-manifest.md
+- POKSCRIPT v1 Video Syntax & Built-in Roster: https://pokking.com/docs/pokscript.md
+- Machine-Readable JSON Schema (Draft 2020-12): https://pokking.com/schemas/character.v1.schema.json
 
 ## Visual Reference Guides (PNG & SVG)
 - Assembly & Socket Blueprint: https://pokking.com/guides/assembly.png
@@ -30,12 +71,18 @@ Give this URL and any character concept to ChatGPT, Gemini, or Claude to generat
 - Assembled Character Preview (PNG): https://pokking.com/packs/king_classic/preview.png
 - 6-Pose Animation Contact Sheet (PNG): https://pokking.com/packs/king_classic/animation-sheet.png
 - Canonical Manifest (JSON): https://pokking.com/packs/king_classic/character.json
-- Transparent Sheets (PNG):
-  - Head (8 frames): https://pokking.com/packs/king_classic/sheets/head.png
-  - Torso (8 frames): https://pokking.com/packs/king_classic/sheets/torso.png
-  - Legs (8 frames): https://pokking.com/packs/king_classic/sheets/legs.png
-  - Arm (8 frames): https://pokking.com/packs/king_classic/sheets/arm.png
-  - Prop (1 frame): https://pokking.com/packs/king_classic/sheets/prop.png
+- Canonical SVG Sheets (Primary Format):
+  - Head: https://pokking.com/packs/king_classic/sheets/head.svg
+  - Torso: https://pokking.com/packs/king_classic/sheets/torso.svg
+  - Legs: https://pokking.com/packs/king_classic/sheets/legs.svg
+  - Arm: https://pokking.com/packs/king_classic/sheets/arm.svg
+  - Prop: https://pokking.com/packs/king_classic/sheets/prop.svg
+- Transparent PNG Sheets (2x Retina):
+  - Head: https://pokking.com/packs/king_classic/sheets/head.png
+  - Torso: https://pokking.com/packs/king_classic/sheets/torso.png
+  - Legs: https://pokking.com/packs/king_classic/sheets/legs.png
+  - Arm: https://pokking.com/packs/king_classic/sheets/arm.png
+  - Prop: https://pokking.com/packs/king_classic/sheets/prop.png
 - Labeled Alignment Guides (PNG):
   - Head Guide: https://pokking.com/packs/king_classic/guides/head-guide.png
   - Torso Guide: https://pokking.com/packs/king_classic/guides/torso-guide.png
@@ -43,36 +90,23 @@ Give this URL and any character concept to ChatGPT, Gemini, or Claude to generat
   - Arm Guide: https://pokking.com/packs/king_classic/guides/arm-guide.png
   - Prop Guide: https://pokking.com/packs/king_classic/guides/prop-guide.png
 
-## Quick Technical Summary
-- **Z-Order (Back to Front):** `legs -> prop -> arm -> torso -> head` (**`arm` renders BEHIND `torso`**).
-- **Orientation:** All sheets face **RIGHT (`+X`)** on transparent backgrounds; engine mirrors left with `ctx.scale(-1, 1)`.
-- **Canonical Sockets:** `neck (40,8)`, `shoulder (52,20)`, `hip (38,46)` in torso local px; `hand (64,24)` in arm local px.
-- **Canonical Frame Sizes:** `head 80x76 (640x76)`, `torso 78x56 (624x56)`, `legs 76x36 (608x36)`, `arm 92x52 (736x52)`, `prop 64x28`.
-- **Primary Asset Format:** Deterministic SVG strips (`sheets/*.svg`) are preferred for POKKING's Bauhaus paper-cutout style; transparent PNG strips (`sheets/*.png`) are equally supported.
-
 ## Character Generation Workflow
 When a user requests a new POKKING character:
-1. Read the canonical character specification (https://pokking.com/llms-full.txt).
-2. Inspect the assembly and sprite alignment guides (https://pokking.com/guides/assembly.png, https://pokking.com/guides/do.png, https://pokking.com/guides/dont.png).
+1. Read the canonical character specification (https://pokking.com/llms-full.txt or the inline summary above).
+2. Inspect the assembly and DO/DON'T guides (https://pokking.com/guides/assembly.png, https://pokking.com/guides/do.png, https://pokking.com/guides/dont.png).
 3. Design an original character matching the Bauhaus flat paper-cutout art direction with `#fff8eb` cream outlines and zero gradients.
-4. Generate all required modular sprite sheets (`head`, `torso`, `legs`, `arm`, optional `prop`).
-5. Preserve anchors (`neck`, `shoulder`, `hip`, `hand`), Z-order (`arm` behind `torso`), and animation continuity across frames.
+4. Generate all required modular sprite sheets (`head`, `torso`, `legs`, `arm`, optional `prop`) — SVG preferred.
+5. Preserve anchors, ground line (`y = 32..36` in `legs`), Z-order (`arm` behind `torso`), and animation continuity across frames.
 6. Create a schema-compliant `character.json` matching https://pokking.com/schemas/character.v1.schema.json.
 7. Render an assembled character preview (`preview.svg` / `preview.png`) to verify alignment.
-8. Validate dimensions, cell bounds, asset paths, and manifest properties.
-9. Package the character as a `<id>.pok.zip` archive.
+8. Validate dimensions, pivot/socket bounds, asset paths, and manifest properties.
+9. Package the character as `<id>.pok.zip` with `character.json` at the ZIP root.
 10. Return the downloadable `.pok.zip` archive to the user.
 
-Do not return only a character illustration or an image-generation prompt. The primary deliverable is an importable character pack. If reference assets or schemas cannot be accessed, request the canonical pack (https://pokking.com/packs/king_classic/king_classic.pok.zip) from the user instead of inventing engine-specific coordinates.
+**Fallback:** If your chat runtime cannot create downloadable ZIP files, output a single self-contained `.pok.json` using inline `data:image/svg+xml;utf8,...` URIs (`#` encoded as `%23`) ready to paste into Character Lab. Do NOT return only an illustration or a prompt.
 
 ## MCP Server (`@goker/game/mcp`)
-Tools exposed over stdio (`bun run mcp`) and HTTP JSON-RPC 2.0:
-- `get_pokking_specs`
-- `get_character_template`
-- `get_character_schema`
-- `validate_character`
-- `render_character`
-- `render_animation`
-- `export_character_pack`
-- `create_geometric_character`
-- `validate_story_script`
+- Repository: https://github.com/gokerDEV/game
+- Local stdio setup: `git clone https://github.com/gokerDEV/game && cd game && bun install && bun run mcp`
+- Programmatic HTTP JSON-RPC 2.0 handler: `import { handleMcpRequest } from "@goker/game/mcp"` (no public hosted HTTP endpoint is exposed yet).
+- Tools: `get_pokking_specs`, `get_character_template`, `get_character_schema`, `validate_character`, `render_character`, `render_animation`, `export_character_pack`, `create_geometric_character`, `validate_story_script`.

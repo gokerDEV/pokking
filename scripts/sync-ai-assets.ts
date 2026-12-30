@@ -3,7 +3,7 @@
  *
  * Pulls live coordinates, Z-order, schema, presets, and SVG compositors directly
  * from `@goker/game` and rasterizes crisp transparent PNGs via `rsvg-convert` so
- * ChatGPT, Gemini, Claude, and Image AI models can inspect every asset reliably.
+ * ChatGPT, Gemini, Claude, and Image AI models can build zero-error `.pok.zip` packs.
  *
  * Run: `bun run sync:ai`
  */
@@ -28,6 +28,8 @@ import {
   renderPuppetToSvg,
 } from "@goker/game";
 
+const SPEC_VERSION = "1.0";
+const SPEC_REVISION = "2026-12-31";
 const BASE_URL = "https://pokking.com";
 const PUBLIC_DIR = resolve(import.meta.dir, "../public");
 const DOCS_DIR = join(PUBLIC_DIR, "docs");
@@ -65,10 +67,6 @@ function writeSvgAndPng(svgPath: string, pngPath: string, svg: string, zoom = 2)
   rasterizeSvgToPng(svgPath, pngPath, zoom);
 }
 
-/**
- * Overlays a part's actual SVG artwork onto the labeled 8-cell reference grid
- * so Image AI models see both the cell boxes/labels AND exact reference proportions.
- */
 function buildCompositePartGuideSvg(
   slot: PartSlot,
   rawPartSvg: string,
@@ -104,12 +102,13 @@ function buildCompositePartGuideSvg(
   </svg>`;
 }
 
-// 1. Canonical King Classic Puppet (pure vector SVG strips)
+// 1. Canonical King Classic Puppet (pure vector SVG strips — matches live app 100%)
 const builtins = createBuiltinPuppets();
 const king = builtins.king_classic;
 const canonicalManifest = structuredClone(king);
 const slots: PartSlot[] = ["head", "torso", "legs", "arm", "prop"];
 
+const rawSvgs: Partial<Record<PartSlot, string>> = {};
 const zipEntries: Array<{ name: string; bytes: Uint8Array }> = [];
 const enc = new TextEncoder();
 
@@ -120,6 +119,7 @@ for (const slot of slots) {
   if (!rawSvg) {
     throw new Error(`Expected inline SVG for canonical king_classic.${slot}`);
   }
+  rawSvgs[slot] = rawSvg;
 
   const sheetSvgPath = join(PACK_SHEETS_DIR, `${slot}.svg`);
   const sheetPngPath = join(PACK_SHEETS_DIR, `${slot}.png`);
@@ -152,7 +152,7 @@ for (const slot of slots) {
 const previewSvg = renderPuppetToSvg(king, {
   width: 320,
   height: 300,
-  scale: 1.65,
+  scale: 1.5,
   propVisible: true,
   background: "#faf4e8",
   label: "king_classic (assembled)",
@@ -200,78 +200,124 @@ writeFileSync(
   "utf8",
 );
 
+// Real working SVG examples extracted directly from canonical king_classic
+const examplePropSvg = rawSvgs.prop ?? "";
+const exampleLegsSvg = rawSvgs.legs ?? "";
+
+const rosterSummaryLines = Object.values(builtins)
+  .map((p) => `- \`${p.id}\` (${p.name}, scale \`${p.scale ?? 1}\`): ${p.description ?? ""}`)
+  .join("\n");
+
 // 5. Modular Markdown Documentation (under public/docs/)
-const docAnatomy = `# POKKING Character Anatomy & Assembly Specification (v1)
+const docAnatomy = `# POKKING Character Anatomy & Assembly Specification (v${SPEC_VERSION})
+
+Specification version: ${SPEC_VERSION} | Revision: ${SPEC_REVISION}
 
 Visual Reference:
 - Assembly Blueprint PNG: ${BASE_URL}/guides/assembly.png
 - Assembled Character Preview PNG: ${BASE_URL}/packs/king_classic/preview.png
 - Animation Contact Sheet PNG: ${BASE_URL}/packs/king_classic/animation-sheet.png
 
-## 1. Coordinate Systems
-- **Per-Frame Coordinates:** Every sprite part's \`pivot\` and \`sockets\` use **top-left \`(0, 0)\`** inside a **single frame cell** (NOT the full 8-frame strip width!). \`+X\` goes right, \`+Y\` goes down.
-- **Puppet World Origin:** The assembled character's origin is **feet-center \`(0, 0)\`** on the ground line.
-- **Left-Facing Flip Transform:** Every sprite sheet MUST be drawn **facing RIGHT (\`+X\`)**. When walking or facing left, the engine mirrors the entire rig horizontally around feet-center using \`ctx.scale(-1, 1)\`.
+## 1. Coordinate Systems & Ground Line
+- **Per-Frame Coordinates:** Every \`parts.<slot>.pivot\` and root-level \`sockets.<name>\` uses **top-left \`(0, 0)\`** inside a **single frame cell** (NOT the full 8-frame strip width). \`+X\` goes right, \`+Y\` goes down.
+- **Puppet World Origin & Exact Ground Line:** The assembled puppet's world origin is **feet-center \`(0, 0)\`** on the ground line.
+  - Engine formula: \`legsBottomFromHip = (parts.legs.frameHeight - parts.legs.pivot.y) * (parts.legs.scale ?? 1)\`.
+  - With canonical \`legs\` (\`frameHeight = 36\`, \`pivot.y = 6\`), \`y = 36\` (bottom edge of the \`76x36\` frame) sits **exactly on world ground \`y = 0\`**.
+  - Draw standing boot soles along \`y = 32..35\` (so a 3px cream outline reaches \`y = 36\` cleanly without clipping or floating).
+- **Torso Pivot vs Upper-Body Hip Rotation:**
+  - \`parts.torso.pivot = { x: 39, y: 28 }\` is the local image draw anchor of the torso sprite itself.
+  - The entire upper-body group (\`prop\`, \`arm\`, \`torso\`, \`head\`) is translated to \`sockets.hip = { x: 38, y: 46 }\` and rotates gently around that hip pivot (\`torsoTiltRad\`) during walk, poke, crouch, and hurt.
+- **Left-Facing Flip Transform:** Every sprite sheet MUST face **RIGHT (\`+X\`)**. When moving left, the engine mirrors the entire rig horizontally around feet-center using \`ctx.scale(-1, 1)\`.
 
 ## 2. Canonical Z-Order (Back to Front)
 Exact render order in \`@goker/game\` (\`PUPPET_LAYER_ORDER\`):
 
 | Layer | Part | Attachment & Reason |
 | --- | --- | --- |
-| 1 (Back) | \`legs\` | Grounded at \`y = 0\`, \`legs.pivot\` locks to \`torso.sockets.hip\`. |
-| 2 | \`prop\` | Mounted at \`arm.sockets.hand\` (also holds picked-up realm weapons). |
-| 3 | \`arm\` | **DRAWN BEHIND TORSO!** Represents the far/left poking arm mounted at \`torso.sockets.shoulder\`, so the foreground pocketed right arm on \`torso\` never creates a double-right-arm overlap. |
-| 4 | \`torso\` | Core body root; its near shoulder cleanly hides the seam of \`arm\`. |
-| 5 (Front) | \`head\` | Mounted at \`torso.sockets.neck\` in front of the collar. |
+| 1 (Back) | \`legs\` | Grounded at world \`y = 0\`; \`parts.legs.pivot\` locks onto \`sockets.hip\`. |
+| 2 | \`prop\` | Mounted at \`sockets.hand\` (also renders picked-up realm weapons). |
+| 3 | \`arm\` | **DRAWN BEHIND TORSO!** Represents the far/left poking arm mounted at \`sockets.shoulder\`, so the foreground pocketed right arm on \`torso\` never creates a double-right-arm overlap. |
+| 4 | \`torso\` | Core body root; its foreground shoulder hides the seam of \`arm\`. |
+| 5 (Front) | \`head\` | Mounted at \`sockets.neck\` in front of the collar. (Royal Crown in Campaign v2 draws on top of head.) |
 
-## 3. Exact Numeric Socket & Pivot Coordinates
+## 3. Exact Numeric Manifest Properties, Pivots & Sockets
 
-| Part | Strip Frames | Single Frame Size | Full 8-Frame Sheet | Pivot (Local Frame) | Parent Socket |
-| --- | --- | --- | --- | --- | --- |
-| \`head\` | \`1\` or \`8\` | \`80 x 76\` | \`640 x 76\` | \`{ x: 40, y: 66 }\` | \`torso.sockets.neck = { x: 40, y: 8 }\` |
-| \`torso\` | \`1\` or \`8\` | \`78 x 56\` | \`624 x 56\` | \`{ x: 39, y: 28 }\` | Root (pivots around \`hip\`) |
-| \`legs\` | \`1\` or \`8\` | \`76 x 36\` | \`608 x 36\` | \`{ x: 38, y: 6 }\` | \`torso.sockets.hip = { x: 38, y: 46 }\` |
-| \`arm\` | \`1\` or \`8\` | \`92 x 52\` | \`736 x 52\` | \`{ x: 14, y: 28 }\` | \`torso.sockets.shoulder = { x: 52, y: 20 }\` |
-| \`prop\` | \`1\` (optional) | \`64 x 28\` | \`64 x 28\` | \`{ x: 10, y: 14 }\` | \`arm.sockets.hand = { x: 64, y: 24 }\` |
+Note the distinction between **JSON property path** (all \`sockets.*\` live at manifest root!) and **coordinate space** (which part's single-frame pixel space the coordinate is measured in):
 
-## 4. Physics Collider & Crouch Transform
-- Standard standing collider: \`{ width: 72, height: 122 }\` (measured upward from feet-center).
+| Part / Socket | JSON Property Path | Coordinate Space | Canonical Value |
+| --- | --- | --- | --- |
+| Head pivot | \`parts.head.pivot\` | \`head\` frame (\`80x76\`) | \`{ "x": 40, "y": 66 }\` |
+| Torso pivot | \`parts.torso.pivot\` | \`torso\` frame (\`78x56\`) | \`{ "x": 39, "y": 28 }\` |
+| Legs pivot | \`parts.legs.pivot\` | \`legs\` frame (\`76x36\`) | \`{ "x": 38, "y": 6 }\` |
+| Arm pivot | \`parts.arm.pivot\` | \`arm\` frame (\`92x52\`) | \`{ "x": 14, "y": 28 }\` |
+| Prop pivot | \`parts.prop.pivot\` | \`prop\` frame (\`64x28\`) | \`{ "x": 10, "y": 14 }\` |
+| Neck socket | \`sockets.neck\` | \`torso\` frame (\`78x56\`) | \`{ "x": 40, "y": 8 }\` |
+| Shoulder socket | \`sockets.shoulder\` | \`torso\` frame (\`78x56\`) | \`{ "x": 52, "y": 20 }\` |
+| Hip socket | \`sockets.hip\` | \`torso\` frame (\`78x56\`) | \`{ "x": 38, "y": 46 }\` |
+| Hand socket | \`sockets.hand\` | \`arm\` frame (\`92x52\`) | \`{ "x": 64, "y": 24 }\` |
+
+## 4. Hand Socket Semantics (\`sockets.hand\`)
+- \`sockets.hand = { x: 64, y: 24 }\` is the single static hand-grip anchor in \`arm\` frame space used to mount \`prop\` or picked-up realm weapons.
+- During gameplay, the engine automatically translates any attached weapon by procedural \`armThrustX\` (\`-6px\` windup, \`+18px\` poke extend, \`+5px\` recoil) and \`armLiftY\` (\`wave\` / \`cheer\`).
+- Therefore, in \`arm\` frames \`0..3\` (idle, windup, poke, recoil), keep the fist/grip aligned horizontally near \`y = 24..30\` (with the pointing finger extending to \`x = 84..90\` on frame \`2:POKE!\`, strictly \`< 92\`). In \`5:wave\` and \`7:cheer\`, the arm naturally raises inside the \`92x52\` frame while weapons are hidden or lifted with \`armLiftY\`.
+
+## 5. Physics Collider & Crouch Transform
+- Standing collider: \`{ "width": 72, "height": 122 }\` (measured upward from feet-center \`y = 0\`).
+- Pixel proportions (overlapping cleanly at neck and hip joints to total \`122px\` tall):
+  - Head: ~\`64px\` visible height (\`80x76\` cell)
+  - Torso: ~\`46px\` visible height (\`78x56\` cell)
+  - Legs + boots: \`30px\` hip-to-ground (\`76x36\` cell)
 - During **Crouch (\`S\` / \`ArrowDown\`)**: upper body shifts down by \`+18px\`, torso leans \`+0.14 rad\`, legs squash vertically to \`0.72x\`, and active collider height drops to \`56%\` so high projectiles pass safely overhead.
-- Anchor Locking Rule: Every frame of a part MUST keep its joint pixel (\`neck\`, \`shoulder\`, \`hip\`, \`hand\`) at the exact same pixel coordinate across all 8 cells so the head never detaches during walk or talk!
 `;
 
-const docSpriteSheets = `# POKKING Sprite Sheet Specification (v1)
+const docSpriteSheets = `# POKKING Sprite Sheet Specification (v${SPEC_VERSION})
 
-Visual Reference Guides (PNG):
-- Head Guide: ${BASE_URL}/packs/king_classic/guides/head-guide.png
-- Torso Guide: ${BASE_URL}/packs/king_classic/guides/torso-guide.png
-- Legs Guide: ${BASE_URL}/packs/king_classic/guides/legs-guide.png
-- Arm Guide: ${BASE_URL}/packs/king_classic/guides/arm-guide.png
-- Prop Guide: ${BASE_URL}/packs/king_classic/guides/prop-guide.png
+Specification version: ${SPEC_VERSION} | Revision: ${SPEC_REVISION}
 
-## 1. Strip Layout Rules
-- Strips are **single-row horizontal sheets** with \`frames: 1\` or \`frames: 8\`.
-- Total image width MUST equal \`frameWidth * frames\`, and height MUST equal \`frameHeight\`.
-- Example: an 8-frame \`head\` strip is \`640 x 76\` (each cell is \`80 x 76\`, cell \`i\` occupies \`x = [i * 80, (i + 1) * 80]\`).
-- **Transparent Background Required:** No solid backdrop boxes, no grid lines, no cell labels, and no drop shadows inside final \`sheets/*\` assets.
-- **No Cell Bleed:** Artwork in cell \`i\` MUST stay strictly inside \`[i * frameWidth, (i + 1) * frameWidth]\`. Crossing cell boundaries causes clipped edges during frame slicing.
+Canonical SVG & PNG Reference Sheets:
+- Head: ${BASE_URL}/packs/king_classic/sheets/head.svg | ${BASE_URL}/packs/king_classic/sheets/head.png | Guide: ${BASE_URL}/packs/king_classic/guides/head-guide.png
+- Torso: ${BASE_URL}/packs/king_classic/sheets/torso.svg | ${BASE_URL}/packs/king_classic/sheets/torso.png | Guide: ${BASE_URL}/packs/king_classic/guides/torso-guide.png
+- Legs: ${BASE_URL}/packs/king_classic/sheets/legs.svg | ${BASE_URL}/packs/king_classic/sheets/legs.png | Guide: ${BASE_URL}/packs/king_classic/guides/legs-guide.png
+- Arm: ${BASE_URL}/packs/king_classic/sheets/arm.svg | ${BASE_URL}/packs/king_classic/sheets/arm.png | Guide: ${BASE_URL}/packs/king_classic/guides/arm-guide.png
+- Prop: ${BASE_URL}/packs/king_classic/sheets/prop.svg | ${BASE_URL}/packs/king_classic/sheets/prop.png | Guide: ${BASE_URL}/packs/king_classic/guides/prop-guide.png
+
+## 1. Logical Frame Size vs Physical Image Resolution (SVG & PNG)
+- In \`character.json\`, \`frameWidth\` and \`frameHeight\` are **logical design units** (e.g., \`head: 80 x 76\`).
+- At runtime, the engine slices ANY loaded SVG or PNG automatically using:
+  \`srcW = naturalWidth / frames\`, \`srcH = naturalHeight\`, then draws each cell scaled cleanly into \`frameWidth x frameHeight\`.
+- **Aspect Ratio Invariant (Required):**
+  \`(naturalWidth / frames) / naturalHeight === frameWidth / frameHeight\`
+  - At **1x** (standard SVG \`viewBox\`): \`head\` = \`640 x 76\`, \`torso\` = \`624 x 56\`, \`legs\` = \`608 x 36\`, \`arm\` = \`736 x 52\`, \`prop\` = \`64 x 28\`.
+  - At **2x** (optional Retina PNG): \`head\` = \`1280 x 152\`, \`torso\` = \`1248 x 112\`, \`legs\` = \`1216 x 72\`, \`arm\` = \`1472 x 104\`, \`prop\` = \`128 x 56\`.
+  - In BOTH cases, \`character.json\` keeps the **1x logical** \`frameWidth\` / \`frameHeight\` and \`pivot\` values!
+- **Transparent Background Required:** No solid boxes, no grid lines, no cell labels, and no drop shadows inside final \`sheets/*\` assets.
+- **No Cell Bleed:** Artwork in cell \`i\` MUST stay strictly inside \`x = [i * frameWidth, (i + 1) * frameWidth]\`.
 
 ## 2. Canonical Frame Maps
 
-| Part | Frame 0 | Frame 1 | Frame 2 | Frame 3 | Frame 4 | Frame 5 | Frame 6 | Frame 7 |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| \`head\` | \`0:idle\` | \`1:blink\` | \`2:talk1\` (half) | \`3:talk2\` (wide) | \`4:grin\` | \`5:shock\` | \`6:angry\` | \`7:dizzy\` |
-| \`torso\` | \`0:idle\` | \`1:walk1\` | \`2:walk2\` | \`3:walk3\` | \`4:walk4\` | \`5:walk5\` | \`6:walk6\` | \`7:hurt\` |
-| \`legs\` | \`0:idle\` | \`1:walk1\` | \`2:walk2\` | \`3:walk3\` | \`4:walk4\` | \`5:walk5\` | \`6:walk6\` | \`7:jump\` |
-| \`arm\` | \`0:idle\` | \`1:windup\` | \`2:POKE!\` | \`3:recoil\` | \`4:point\` | \`5:wave\` | \`6:hurt\` | \`7:cheer\` |
-| \`prop\` | \`0:prop\` | — | — | — | — | — | — | — |
+| Part | Allowed \`frames\` | Logical Cell | 1x Full Sheet | Frame 0..7 Sequence |
+| --- | --- | --- | --- | --- |
+| \`head\` | \`1\` or \`8\` | \`80 x 76\` | \`640 x 76\` | \`0:idle, 1:blink, 2:talk1, 3:talk2, 4:grin, 5:shock, 6:angry, 7:dizzy\` |
+| \`torso\` | \`1\` or \`8\` | \`78 x 56\` | \`624 x 56\` | \`0:idle, 1:walk1, 2:walk2, 3:walk3, 4:walk4, 5:walk5, 6:walk6, 7:hurt\` |
+| \`legs\` | \`1\` or \`8\` | \`76 x 36\` | \`608 x 36\` | \`0:idle, 1:walk1, 2:walk2, 3:walk3, 4:walk4, 5:walk5, 6:walk6, 7:jump\` |
+| \`arm\` | \`1\` or \`8\` | \`92 x 52\` | \`736 x 52\` | \`0:idle, 1:windup, 2:POKE!, 3:recoil, 4:point, 5:wave, 6:hurt, 7:cheer\` |
+| \`prop\` | \`1\` (const) | \`64 x 28\` | \`64 x 28\` | \`0:prop\` |
 
-## 3. Primary Format Recommendation
-- **SVG (\`sheets/*.svg\`) is the primary recommended format for AI generation.** Because POKKING uses geometric flat-polygon Bauhaus art, generating deterministic SVG strips guarantees pixel-perfect cell bounds, locked anchor joints, zero background artifacts, and tiny file sizes.
-- **PNG (\`sheets/*.png\`)** is fully supported (2x resolution recommended, e.g., \`1280 x 152\` for head) with genuine alpha transparency.
+## 3. Real Working SVG Examples (Canonical \`king_classic\`)
+**SVG (\`sheets/*.svg\`) is the primary recommended format for AI generation.** Every multi-frame SVG uses a single root \`<svg xmlns="http://www.w3.org/2000/svg" width="W" height="H" viewBox="0 0 W H">\` with 8 equal-width groups \`<g transform="translate(i * frameWidth, 0)">...</g>\`.
+
+### Example A: Single-Frame \`sheets/prop.svg\` (\`64 x 28\`)
+\`\`\`xml
+${examplePropSvg}
+\`\`\`
+
+### Example B: 8-Frame Horizontal Strip \`sheets/legs.svg\` (\`608 x 36\`, boots grounded at \`y = 32\`)
+\`\`\`xml
+${exampleLegsSvg}
+\`\`\`
 `;
 
-const docArtDirection = `# POKKING Art Direction Specification
+const docArtDirection = `# POKKING Art Direction Specification (v${SPEC_VERSION})
 
 Visual Reference Cards:
 - Art Direction Sheet: ${BASE_URL}/guides/art-direction.png
@@ -279,47 +325,53 @@ Visual Reference Cards:
 - DON'T Reference: ${BASE_URL}/guides/dont.png
 
 ## Strict Visual Rules
-1. **Geometric Form:** Bold angular Bauhaus paper-cutout polygons. Prefer sharp straight edges, faceted silhouettes, and iconic readable shapes over organic brushwork.
-2. **Sticker Outline:** Wrap outer anatomical silhouettes in a warm cream sticker stroke \`#fff8eb\`, \`stroke-width="3"\` to \`"4"\`, \`stroke-linejoin="miter"\`.
-3. **Shading Technique:** Flat 2-tone cel shading built from crisp polygon color blocks (e.g., \`jacket\` + \`jacketShadow\`).
-4. **No Gradients / No Blur / No Cold White:**
+1. **Geometric Form:** Bold angular Bauhaus paper-cutout polygons (\`<polygon>\`, \`<rect>\`, crisp \`<path>\`). Prefer sharp straight edges and faceted silhouettes over organic brushwork.
+2. **Sticker Outline:** Wrap outer anatomical silhouettes in a warm cream sticker stroke:
+   - \`stroke="#fff8eb"\`
+   - \`stroke-width="3"\` to \`"4"\`
+   - \`stroke-linejoin="miter"\`
+3. **Shading Technique:** Flat 2-tone cel shading using polygonal color blocks (e.g., \`jacket\` + \`jacketShadow\`).
+4. **Forbidden Effects:**
    - **Gradients:** Forbidden.
    - **Soft drop shadows / Gaussian blur:** Forbidden.
    - **Cold pure \`#ffffff\`:** Avoid; use warm cream \`#fff8eb\` for outlines and highlights.
 5. **Perspective & Camera Angle:** Pure flat 2D orthographic side-profile, facing **RIGHT (\`+X\`)**. Never draw 3/4 view or front-facing poses.
-6. **Body Proportions:** Total standing height ~\`122px\`, width ~\`72px\`. Oversized expressive head (~\`60%\` visual focus), compact boxy torso (~\`44%\`), stubby graphic boots (~\`28%\`), and a strong reaching poke arm.
-7. **Palette Discipline:** Pick 5-7 high-contrast flat colors per character (skin, hair, primary outfit, shadow outfit, pants, boots, gloves/accents) and keep those exact hex colors identical across every frame.
-8. **Silhouette Identity:** Keep the character's hair, hat, glasses, or signature silhouette geometry consistent across all 8 frames so animations read as one cohesive puppet.
+6. **Pixel Proportions (122px total standing height):**
+   - Standing collider: \`72px\` wide x \`122px\` tall.
+   - Expressive angular head (~\`64px\` visible), compact boxy torso (~\`46px\` visible), stubby boots (\`30px\` hip-to-ground, soles resting near \`y = 32..36\` in the \`76x36\` legs frame), and an extended reaching poke arm.
+7. **Palette Discipline:** Pick 5-7 high-contrast flat hex colors per character and keep those exact hex values identical across every frame.
+8. **Silhouette Identity:** Keep hair, hat, glasses, or signature silhouette geometry locked across all 8 frames so animations read as one cohesive puppet.
 `;
 
-const docAnimation = `# POKKING Animation Continuity & Combat Rules
+const docAnimation = `# POKKING Animation Continuity & Combat Rules (v${SPEC_VERSION})
 
 Reference Contact Sheet: ${BASE_URL}/packs/king_classic/animation-sheet.png
 
 ## 1. Frame Continuity Rules
 - **Frames are NOT independent character illustrations.** Every cell in a strip is a controlled pose delta of the exact same puppet.
-- **Head (frames 0-7):** Keep head contour, hair, and neck bottom locked around \`pivot (40, 66)\`. Change ONLY eyes, eyebrows, and mouth (plus subtle \`-10 deg\` tilt on \`7:dizzy\`).
-- **Torso & Legs Walk Sync (frames 1-6):** \`torso\` frames \`1..6\` and \`legs\` frames \`1..6\` advance on the **same \`walkPhase\` counter**. Keep torso sway subtle (\`+-2.5px\`) while legs complete a clean alternating stride loop where feet stay near \`y = 30..32\` in the \`76x36\` frame.
-- **Jump & Crouch:** \`legs\` frame \`7:jump\` tucks boots up cleanly. During crouch, the engine also compresses \`legs\` vertically (\`0.72x\`) and drops the upper body by \`+18px\`.
+- **Head (frames 0-7):** Keep head contour, hair, and neck bottom locked around \`parts.head.pivot = { x: 40, y: 66 }\`. Change ONLY eyes, eyebrows, and mouth (plus subtle \`-10 deg\` tilt on \`7:dizzy\`).
+- **Torso & Legs Walk Sync (frames 1-6):** \`torso\` frames \`1..6\` and \`legs\` frames \`1..6\` advance on the **exact same \`walkPhase\` counter**. Keep torso sway subtle (\`+-2.5px\`) while legs complete a clean alternating stride loop with grounded feet touching \`y = 32..35\` inside the \`76x36\` cell.
+- **Jump & Crouch:** \`legs\` frame \`7:jump\` tucks boots up cleanly. During crouch (\`S\` / \`ArrowDown\`), the engine squashes \`legs\` vertically (\`0.72x\`) and drops the upper body by \`+18px\`.
 
 ## 2. Single-Frame (\`frames: 1\`) Fallback Behavior
 When a part declares \`frames: 1\`:
-- Engine always renders frame \`0\` and applies procedural life automatically:
-  - Subtle breathing bob (\`idle\`), rhythmic bounce + sway (\`walk\`), and recoil tilt (\`hurt\`).
-  - On a 1-frame \`head\`, talking automatically draws a crisp animated cartoon mouth overlay near the front jaw (\`syntheticMouthOpen\`).
-- For maximum polish, provide 8 frames for \`head\`, \`legs\`, and \`arm\` (and 1 or 8 frames for \`torso\`).
+- Engine always renders frame \`0\` and adds procedural motion automatically:
+  - Breathing bob (\`idle\`), bounce + sway (\`walk\`), and recoil tilt (\`hurt\`).
+  - On a 1-frame \`head\`, talking automatically draws an animated cartoon mouth overlay near the front jaw (\`syntheticMouthOpen\`).
+- For full quality, provide 8 frames for \`head\`, \`legs\`, and \`arm\` (and 1 or 8 frames for \`torso\`). \`prop\` is always 1 frame (\`const: 1\`).
 
 ## 3. POKE Attack Timing & Reach
 - Total poke duration: \`12 ticks\` at \`30 FPS\` (\`0.40s\`).
   - \`progress 0.00..0.25\`: Frame \`1:windup\` (\`armThrustX = -6px\`).
-  - \`progress 0.25..0.72\`: Frame \`2:POKE!\` (\`armThrustX = +18px\`, **active hitbox window**!).
+  - \`progress 0.25..0.72\`: Frame \`2:POKE!\` (\`armThrustX = +18px\`, **active hitbox window**).
   - \`progress 0.72..1.00\`: Frame \`3:recoil\` (\`armThrustX = +5px\`).
-- Maximum finger extension on \`arm\` frame \`2\` should reach near \`x = 84..90\` inside the \`92x52\` cell without clipping past \`x = 92\`.
+- Maximum finger extension on \`arm\` frame \`2\` should reach \`x = 84..90\` inside the \`92x52\` cell without clipping past \`x = 92\`.
 - Base active poke hitbox extends \`pokeReach\` (\`56px\`) forward from the front collider edge, plus any picked-up realm weapon's \`bonusReach\` (\`+8px\` to \`+24px\`).
 `;
 
 const docCanonicalManifest = `# POKKING Canonical Character Manifest (\`king_classic\`)
 
+Specification version: ${SPEC_VERSION} | Revision: ${SPEC_REVISION}
 Machine-readable JSON Schema: ${BASE_URL}/schemas/character.v1.schema.json
 Direct Manifest JSON: ${BASE_URL}/packs/king_classic/character.json
 Downloadable Pack (.pok.zip): ${BASE_URL}/packs/king_classic/king_classic.pok.zip
@@ -328,8 +380,12 @@ Downloadable Pack (.pok.zip): ${BASE_URL}/packs/king_classic/king_classic.pok.zi
 
 | Format | Best For | How Assets Are Stored |
 | --- | --- | --- |
-| **\`.pok.zip\`** (Recommended Deliverable) | AI chats, sharing, Character Lab drag-and-drop | Standard ZIP containing \`character.json\` (with relative paths \`sheets/head.svg\` or \`sheets/head.png\`), \`sheets/*\`, \`guides/*\`, \`preview.png\`, and \`AI-INSTRUCTIONS.md\`. |
-| **\`.pok.json\`** (Single-File JSON) | Quick copy-paste into Character Lab text box | Single JSON file where every \`parts.{slot}.src\` is an inline \`data:image/svg+xml;utf8,...\` (with \`#\` encoded as \`%23\`) or \`data:image/png;base64,...\` URI. |
+| **\`.pok.zip\`** (Primary Deliverable) | AI chats with file export, sharing, Character Lab drag-and-drop | Standard ZIP with **\`character.json\` at the ZIP root** (pointing to relative \`sheets/head.svg\` or \`sheets/head.png\`), \`sheets/*\`, \`preview.svg\` / \`preview.png\`. (Importer also tolerates a single top-level wrapper folder.) |
+| **\`.pok.json\`** (Fallback Deliverable) | Chat runtimes without ZIP file creation | Single JSON file where every \`parts.<slot>.src\` is an inline \`data:image/svg+xml;utf8,...\` (with \`#\` encoded as \`%23\`) or \`data:image/png;base64,...\` URI. |
+
+## Two-Stage Validation Model
+1. **Stage 1 (Syntax & Schema):** Validate \`character.json\` against \`${BASE_URL}/schemas/character.v1.schema.json\` (required fields, types, enums, scale limits, \`prop.frames === 1\`).
+2. **Stage 2 (Geometric & Asset Integrity):** Run \`validate_character\` / \`importCharacterPackZip\` from \`@goker/game\` to verify every \`pivot\` is inside \`[0..frameWidth, 0..frameHeight]\`, every \`sockets.*\` coordinate is inside its host frame bounds, every relative \`sheets/*\` asset exists inside the ZIP, and the assembled \`render_character\` preview aligns visually.
 
 ## Canonical \`character.json\` (\`king_classic\`)
 
@@ -338,46 +394,63 @@ ${canonicalJsonStr}
 \`\`\`
 `;
 
-const docCharacterGeneration = `# POKKING AI Character Generation Workflow
+const docCharacterGeneration = `# POKKING AI Character Generation Workflow (v${SPEC_VERSION})
+
+Specification version: ${SPEC_VERSION} | Revision: ${SPEC_REVISION}
 
 Follow this exact procedure whenever a user asks you to create a new POKKING character.
 
-## Primary Deliverable Rule
-**Do NOT return only a character illustration or an image-generation prompt.**
-The primary deliverable is a **ready-to-import \`.pok.zip\` archive** (or a validated single-file \`.pok.json\` if your runtime cannot produce downloadable ZIP files).
-
-If your environment cannot fetch remote reference assets or schemas, ask the user to upload the canonical pack (${BASE_URL}/packs/king_classic/king_classic.pok.zip) rather than inventing engine coordinates.
+## Deliverable Rules (Primary + Fallback)
+- **Primary Deliverable:** A ready-to-import **\`<id>.pok.zip\`** archive with \`character.json\` at the ZIP root and \`sheets/{head,torso,legs,arm}.svg\` (or \`.png\`).
+- **Fallback Deliverable (when your chat runtime cannot output downloadable ZIP files):** Output a single self-contained **\`<id>.pok.json\`** JSON block where every \`parts.<slot>.src\` uses inline \`data:image/svg+xml;utf8,...\` (with \`#\` encoded as \`%23\`) so the user can paste it directly into Character Lab.
+- **Do NOT return only a single whole-body illustration or an image-generation prompt.**
+- If reference assets or schemas cannot be accessed, rely on the inline Quick Technical Summary in \`llms.txt\` or ask the user to upload ${BASE_URL}/packs/king_classic/king_classic.pok.zip instead of inventing coordinates.
 
 ## 10-Step Deterministic Workflow
-1. **Read the canonical character specification** (${BASE_URL}/llms-full.txt or ${BASE_URL}/docs/character-anatomy.md).
-2. **Inspect the assembly, art direction, and DO/DON'T guides** (${BASE_URL}/guides/assembly.png, ${BASE_URL}/guides/do.png, ${BASE_URL}/guides/dont.png).
-3. **Design an original character** matching Bauhaus geometric paper-cutout style with \`#fff8eb\` cream sticker outlines, flat colors, zero gradients, facing RIGHT.
-4. **Generate all required modular sprite sheets** (\`head\`, \`torso\`, \`legs\`, \`arm\`, plus optional \`prop\`).
-   - **Preferred (SVG Path):** Generate crisp deterministic SVGs at exact cell dimensions (\`640x76\`, \`624x56\`, \`608x36\`, \`736x52\`, \`64x28\`) with \`viewBox="0 0 W H"\` and transparent backgrounds.
-   - **Alternative (PNG Path):** Render transparent PNGs at exact aspect ratios (\`8:1\` cells) with zero gridlines/text/shadows.
-5. **Preserve anchors and animation continuity:** Lock \`neck (40,8)\`, \`shoulder (52,20)\`, \`hip (38,46)\`, and \`hand (64,24)\`; keep \`arm\` designed to sit BEHIND \`torso\`; keep \`head\` silhouette fixed while animating eyes/mouth.
-6. **Create a schema-compliant \`character.json\`** validating strictly against ${BASE_URL}/schemas/character.v1.schema.json.
-7. **Render an assembled character preview** (\`preview.svg\` or \`preview.png\`) using Z-order \`legs -> prop -> arm -> torso -> head\` and inspect that head, torso, arm, and legs join cleanly.
-8. **Validate dimensions, paths, and manifest properties** (every \`parts.{slot}.src\` resolves inside the ZIP, \`schemaVersion === 1\`, \`frames\` is \`1\` or \`8\`).
-9. **Package the character as \`<id>.pok.zip\`** containing \`character.json\`, \`sheets/*\`, \`preview.svg\` (and \`preview.png\` if available).
-10. **Return the downloadable \`.pok.zip\` archive to the user** so they can drag-and-drop it straight into POKKING Character Lab (Section 3) with zero manual fixing.
+1. **Read the canonical specification** (${BASE_URL}/llms-full.txt or the inline summary in ${BASE_URL}/llms.txt).
+2. **Inspect the visual guides** (${BASE_URL}/guides/assembly.png, ${BASE_URL}/guides/do.png, ${BASE_URL}/guides/dont.png) if image browsing is available.
+3. **Design an original character** matching Bauhaus flat geometric paper-cutout style with \`#fff8eb\` 3-4px miter outlines, zero gradients, facing RIGHT.
+4. **Generate all required modular sprite sheets** (\`head\`, \`torso\`, \`legs\`, \`arm\`, optional \`prop\`):
+   - **Preferred (SVG Path):** Generate deterministic SVGs with \`xmlns="http://www.w3.org/2000/svg"\` and exact \`viewBox="0 0 W H"\` (\`640x76\`, \`624x56\`, \`608x36\`, \`736x52\`, \`64x28\`), transparent background, 8 equal horizontal cells using \`<g transform="translate(i * frameWidth, 0)">\`.
+   - **Alternative (PNG Path):** Render transparent alpha PNGs whose aspect ratio matches \`(frameWidth * frames) : frameHeight\` (1x or 2x Retina) with zero gridlines, text, or drop shadows.
+5. **Preserve anchors, ground line, and Z-order:** Lock root-level \`sockets.neck (40,8)\`, \`sockets.shoulder (52,20)\`, \`sockets.hip (38,46)\`, \`sockets.hand (64,24)\`; keep boot soles along \`y = 32..36\` in \`legs\`; design \`arm\` to sit BEHIND \`torso\`.
+6. **Create a schema-compliant \`character.json\`** matching ${BASE_URL}/schemas/character.v1.schema.json.
+7. **Render an assembled preview** (\`preview.svg\` / \`preview.png\`) using Z-order \`legs -> prop -> arm -> torso -> head\` and verify joints align cleanly.
+8. **Run Stage 1 + Stage 2 validation** (schema check, pivots & sockets within frame bounds, every asset path present, no cell bleed).
+9. **Package the character as \`<id>.pok.zip\`** with \`character.json\` at the ZIP root alongside \`sheets/*\` and \`preview.svg\`.
+10. **Return the downloadable \`.pok.zip\` archive** (or fallback self-contained \`.pok.json\`) to the user.
 `;
 
 const docPokscript = `# POKKING POKSCRIPT v1 Story & WebM Syntax
 
+Specification version: ${SPEC_VERSION} | Revision: ${SPEC_REVISION}
+
+## Stage Dimensions, Coordinates & Walk Speed
+| Aspect Preset | Canvas Size | Ground Line (\`groundY\`) | Safe Cast \`x\` Range | Walk Speed |
+| --- | --- | --- | --- | --- |
+| \`16:9\` (Landscape) | \`1280 x 720\` | \`620\` | \`120 .. 1160\` | \`186 px/sec\` (\`6.2 px/tick @ 30fps\`) |
+| \`9:16\` (Vertical Shorts/Reels) | \`720 x 1280\` | \`960\` | \`100 .. 620\` | \`186 px/sec\` (\`6.2 px/tick @ 30fps\`) |
+
+## Built-in Roster Character IDs
+${rosterSummaryLines}
+
+## Syntax Reference
 ${AI_STORY_SCRIPT_PROMPT}
 
 ## Voice Audio Sync Extension
-Attach any reachable \`.mp3\`, \`.wav\`, or \`.ogg\` file to a \`say\` line and the speech bubble + mouth animation stay synced to the real audio duration (and record into the WebM export!):
+Attach any reachable \`.mp3\`, \`.wav\`, or \`.ogg\` file to a \`say\` line so the speech bubble and mouth animation stay synced to the real audio duration (and record into WebM):
 
 \`\`\`text
 0.8s hero say "They poked everything!" audio:https://example.com/line1.mp3
 \`\`\`
 
-## Available Realms & Signature Weapons
+## Available Realms & Signature Dropped Tools
 ${REALM_ORDER.map((r) => {
-  const w = REALM_WEAPONS[Object.keys(REALM_WEAPONS).find((k) => REALM_WEAPONS[k].realmId === r) ?? "oak_stick"];
-  return `- \`${r}\` (Realm tool: ${w.name}, +${w.bonusDamage} DMG, +${w.bonusReach}px reach)`;
+  const key =
+    Object.keys(REALM_WEAPONS).find((k) => REALM_WEAPONS[k].realmId === r) ??
+    "oak_stick";
+  const w = REALM_WEAPONS[key];
+  return `- \`${r}\` (Realm tool drop: ${w.name}, +${w.bonusDamage} DMG, +${w.bonusReach}px reach)`;
 }).join("\n")}
 `;
 
@@ -389,14 +462,55 @@ writeFileSync(join(DOCS_DIR, "canonical-manifest.md"), docCanonicalManifest, "ut
 writeFileSync(join(DOCS_DIR, "character-generation.md"), docCharacterGeneration, "utf8");
 writeFileSync(join(DOCS_DIR, "pokscript.md"), docPokscript, "utf8");
 
-// 6. Write public/llms.txt (Entry Point + Absolute Index + Generation Workflow)
+// 6. Write public/llms.txt — Entry Point + Self-Sufficient Inline Technical Summary!
 const llmsTxt = `# POKKING | AI Character & Story Creation Entry Point (llms.txt)
 
-POKKING (${BASE_URL}) is a 2D playable cartoon, modular character lab, and browser WebM story studio powered by \`@goker/game\`.
-Give this URL and any character concept to ChatGPT, Gemini, or Claude to generate a ready-to-import \`.pok.zip\` character pack or \`POKSCRIPT v1\` cartoon skit.
+Specification version: ${SPEC_VERSION} | Revision: ${SPEC_REVISION}
 
-> **Need everything in one file?** Read the self-contained single-file specification:
+POKKING (${BASE_URL}) is a 2D playable cartoon, modular character lab, and browser WebM story studio powered by \`@goker/game\`.
+Give this URL and any character concept to ChatGPT, Gemini, or Claude to generate a ready-to-import \`.pok.zip\` character pack (or fallback inline-SVG \`.pok.json\`) or a \`POKSCRIPT v1\` cartoon skit.
+
+> **Complete single-file specification (includes full JSON Schema + real SVG code examples):**
 > ${BASE_URL}/llms-full.txt
+
+---
+
+## Self-Sufficient Quick Technical Summary (Works Even Without Following Sub-Links)
+
+- **Z-Order (Back to Front):** \`${PUPPET_LAYER_ORDER.join(" -> ")}\` (**\`arm\` renders BEHIND \`torso\`** so the foreground pocketed arm on \`torso\` never overlaps into two right arms).
+- **Orientation & Mirroring:** Draw ALL frames facing **RIGHT (\`+X\`)** on a **transparent background**; engine mirrors left with \`ctx.scale(-1, 1)\` around feet-center \`(0, 0)\`.
+- **Exact Ground Line:** In \`legs\` (\`76x36\`, \`pivot.y = 6\`), bottom edge \`y = 36\` sits directly on world ground \`y = 0\`. Draw standing boot soles along \`y = 32..35\`.
+- **Root-Level \`sockets\` (local frame pixels, top-left \`0,0\`):**
+  - \`sockets.neck = { x: 40, y: 8 }\` (in \`torso\` frame)
+  - \`sockets.shoulder = { x: 52, y: 20 }\` (in \`torso\` frame)
+  - \`sockets.hip = { x: 38, y: 46 }\` (in \`torso\` frame; upper body rotates around hip)
+  - \`sockets.hand = { x: 64, y: 24 }\` (in \`arm\` frame; engine translates attached props with \`armThrustX\` / \`armLiftY\`)
+- **Part Dimensions, Allowed \`frames\`, and Pivots (1x logical px; 2x Retina PNGs scale automatically if aspect ratio matches):**
+  - \`head\`: \`80x76\`, \`frames: 1|8\` (\`640x76\`), \`pivot: { x: 40, y: 66 }\` | \`0:idle, 1:blink, 2:talk1, 3:talk2, 4:grin, 5:shock, 6:angry, 7:dizzy\`
+  - \`torso\`: \`78x56\`, \`frames: 1|8\` (\`624x56\`), \`pivot: { x: 39, y: 28 }\` | \`0:idle, 1:walk1, 2:walk2, 3:walk3, 4:walk4, 5:walk5, 6:walk6, 7:hurt\`
+  - \`legs\`: \`76x36\`, \`frames: 1|8\` (\`608x36\`), \`pivot: { x: 38, y: 6 }\` | \`0:idle, 1:walk1, 2:walk2, 3:walk3, 4:walk4, 5:walk5, 6:walk6, 7:jump\`
+  - \`arm\`: \`92x52\`, \`frames: 1|8\` (\`736x52\`), \`pivot: { x: 14, y: 28 }\` | \`0:idle, 1:windup, 2:POKE!, 3:recoil, 4:point, 5:wave, 6:hurt, 7:cheer\`
+  - \`prop\` (optional): \`64x28\`, \`frames: 1\` (const), \`pivot: { x: 10, y: 14 }\` | \`0:prop\`
+- **SVG Art Rules (Primary Format):** \`<svg xmlns="http://www.w3.org/2000/svg" width="W" height="H" viewBox="0 0 W H">\`, flat Bauhaus polygons, warm cream sticker stroke \`stroke="#fff8eb" stroke-width="3.5" stroke-linejoin="miter"\`, NO gradients, NO shadows, NO cell bleed across \`i * frameWidth\`.
+
+### Minimal Valid \`character.json\` (place at ZIP root alongside \`sheets/\`)
+\`\`\`json
+{
+  "schemaVersion": 1,
+  "id": "my_character",
+  "name": "My Character",
+  "scale": 1,
+  "collider": { "width": 72, "height": 122 },
+  "pokeReach": 56,
+  "sockets": { "neck": { "x": 40, "y": 8 }, "shoulder": { "x": 52, "y": 20 }, "hip": { "x": 38, "y": 46 }, "hand": { "x": 64, "y": 24 } },
+  "parts": {
+    "head":  { "src": "sheets/head.svg",  "frames": 8, "frameWidth": 80, "frameHeight": 76, "pivot": { "x": 40, "y": 66 } },
+    "torso": { "src": "sheets/torso.svg", "frames": 8, "frameWidth": 78, "frameHeight": 56, "pivot": { "x": 39, "y": 28 } },
+    "legs":  { "src": "sheets/legs.svg",  "frames": 8, "frameWidth": 76, "frameHeight": 36, "pivot": { "x": 38, "y": 6 } },
+    "arm":   { "src": "sheets/arm.svg",   "frames": 8, "frameWidth": 92, "frameHeight": 52, "pivot": { "x": 14, "y": 28 } }
+  }
+}
+\`\`\`
 
 ---
 
@@ -404,12 +518,12 @@ Give this URL and any character concept to ChatGPT, Gemini, or Claude to generat
 - Full Self-Contained Spec: ${BASE_URL}/llms-full.txt
 - Character Generation Protocol: ${BASE_URL}/docs/character-generation.md
 - Anatomy, Coordinates & Z-Order: ${BASE_URL}/docs/character-anatomy.md
-- Sprite Sheet Dimensions & Frame Maps: ${BASE_URL}/docs/sprite-sheets.md
+- Sprite Sheet Dimensions, Resolution & SVG Examples: ${BASE_URL}/docs/sprite-sheets.md
 - Art Direction Rules: ${BASE_URL}/docs/art-direction.md
 - Animation Continuity & Combat Rules: ${BASE_URL}/docs/animation.md
-- Canonical Manifest (Markdown): ${BASE_URL}/docs/canonical-manifest.md
-- POKSCRIPT v1 Video Syntax: ${BASE_URL}/docs/pokscript.md
-- Machine-Readable JSON Schema: ${BASE_URL}/schemas/character.v1.schema.json
+- Canonical Manifest & Two-Stage Validation: ${BASE_URL}/docs/canonical-manifest.md
+- POKSCRIPT v1 Video Syntax & Built-in Roster: ${BASE_URL}/docs/pokscript.md
+- Machine-Readable JSON Schema (Draft 2020-12): ${BASE_URL}/schemas/character.v1.schema.json
 
 ## Visual Reference Guides (PNG & SVG)
 - Assembly & Socket Blueprint: ${BASE_URL}/guides/assembly.png
@@ -422,12 +536,18 @@ Give this URL and any character concept to ChatGPT, Gemini, or Claude to generat
 - Assembled Character Preview (PNG): ${BASE_URL}/packs/king_classic/preview.png
 - 6-Pose Animation Contact Sheet (PNG): ${BASE_URL}/packs/king_classic/animation-sheet.png
 - Canonical Manifest (JSON): ${BASE_URL}/packs/king_classic/character.json
-- Transparent Sheets (PNG):
-  - Head (8 frames): ${BASE_URL}/packs/king_classic/sheets/head.png
-  - Torso (8 frames): ${BASE_URL}/packs/king_classic/sheets/torso.png
-  - Legs (8 frames): ${BASE_URL}/packs/king_classic/sheets/legs.png
-  - Arm (8 frames): ${BASE_URL}/packs/king_classic/sheets/arm.png
-  - Prop (1 frame): ${BASE_URL}/packs/king_classic/sheets/prop.png
+- Canonical SVG Sheets (Primary Format):
+  - Head: ${BASE_URL}/packs/king_classic/sheets/head.svg
+  - Torso: ${BASE_URL}/packs/king_classic/sheets/torso.svg
+  - Legs: ${BASE_URL}/packs/king_classic/sheets/legs.svg
+  - Arm: ${BASE_URL}/packs/king_classic/sheets/arm.svg
+  - Prop: ${BASE_URL}/packs/king_classic/sheets/prop.svg
+- Transparent PNG Sheets (2x Retina):
+  - Head: ${BASE_URL}/packs/king_classic/sheets/head.png
+  - Torso: ${BASE_URL}/packs/king_classic/sheets/torso.png
+  - Legs: ${BASE_URL}/packs/king_classic/sheets/legs.png
+  - Arm: ${BASE_URL}/packs/king_classic/sheets/arm.png
+  - Prop: ${BASE_URL}/packs/king_classic/sheets/prop.png
 - Labeled Alignment Guides (PNG):
   - Head Guide: ${BASE_URL}/packs/king_classic/guides/head-guide.png
   - Torso Guide: ${BASE_URL}/packs/king_classic/guides/torso-guide.png
@@ -435,39 +555,26 @@ Give this URL and any character concept to ChatGPT, Gemini, or Claude to generat
   - Arm Guide: ${BASE_URL}/packs/king_classic/guides/arm-guide.png
   - Prop Guide: ${BASE_URL}/packs/king_classic/guides/prop-guide.png
 
-## Quick Technical Summary
-- **Z-Order (Back to Front):** \`${PUPPET_LAYER_ORDER.join(" -> ")}\` (**\`arm\` renders BEHIND \`torso\`**).
-- **Orientation:** All sheets face **RIGHT (\`+X\`)** on transparent backgrounds; engine mirrors left with \`ctx.scale(-1, 1)\`.
-- **Canonical Sockets:** \`neck (40,8)\`, \`shoulder (52,20)\`, \`hip (38,46)\` in torso local px; \`hand (64,24)\` in arm local px.
-- **Canonical Frame Sizes:** \`head 80x76 (640x76)\`, \`torso 78x56 (624x56)\`, \`legs 76x36 (608x36)\`, \`arm 92x52 (736x52)\`, \`prop 64x28\`.
-- **Primary Asset Format:** Deterministic SVG strips (\`sheets/*.svg\`) are preferred for POKKING's Bauhaus paper-cutout style; transparent PNG strips (\`sheets/*.png\`) are equally supported.
-
 ## Character Generation Workflow
 When a user requests a new POKKING character:
-1. Read the canonical character specification (${BASE_URL}/llms-full.txt).
-2. Inspect the assembly and sprite alignment guides (${BASE_URL}/guides/assembly.png, ${BASE_URL}/guides/do.png, ${BASE_URL}/guides/dont.png).
+1. Read the canonical character specification (${BASE_URL}/llms-full.txt or the inline summary above).
+2. Inspect the assembly and DO/DON'T guides (${BASE_URL}/guides/assembly.png, ${BASE_URL}/guides/do.png, ${BASE_URL}/guides/dont.png).
 3. Design an original character matching the Bauhaus flat paper-cutout art direction with \`#fff8eb\` cream outlines and zero gradients.
-4. Generate all required modular sprite sheets (\`head\`, \`torso\`, \`legs\`, \`arm\`, optional \`prop\`).
-5. Preserve anchors (\`neck\`, \`shoulder\`, \`hip\`, \`hand\`), Z-order (\`arm\` behind \`torso\`), and animation continuity across frames.
+4. Generate all required modular sprite sheets (\`head\`, \`torso\`, \`legs\`, \`arm\`, optional \`prop\`) — SVG preferred.
+5. Preserve anchors, ground line (\`y = 32..36\` in \`legs\`), Z-order (\`arm\` behind \`torso\`), and animation continuity across frames.
 6. Create a schema-compliant \`character.json\` matching ${BASE_URL}/schemas/character.v1.schema.json.
 7. Render an assembled character preview (\`preview.svg\` / \`preview.png\`) to verify alignment.
-8. Validate dimensions, cell bounds, asset paths, and manifest properties.
-9. Package the character as a \`<id>.pok.zip\` archive.
+8. Validate dimensions, pivot/socket bounds, asset paths, and manifest properties.
+9. Package the character as \`<id>.pok.zip\` with \`character.json\` at the ZIP root.
 10. Return the downloadable \`.pok.zip\` archive to the user.
 
-Do not return only a character illustration or an image-generation prompt. The primary deliverable is an importable character pack. If reference assets or schemas cannot be accessed, request the canonical pack (${BASE_URL}/packs/king_classic/king_classic.pok.zip) from the user instead of inventing engine-specific coordinates.
+**Fallback:** If your chat runtime cannot create downloadable ZIP files, output a single self-contained \`.pok.json\` using inline \`data:image/svg+xml;utf8,...\` URIs (\`#\` encoded as \`%23\`) ready to paste into Character Lab. Do NOT return only an illustration or a prompt.
 
 ## MCP Server (\`@goker/game/mcp\`)
-Tools exposed over stdio (\`bun run mcp\`) and HTTP JSON-RPC 2.0:
-- \`get_pokking_specs\`
-- \`get_character_template\`
-- \`get_character_schema\`
-- \`validate_character\`
-- \`render_character\`
-- \`render_animation\`
-- \`export_character_pack\`
-- \`create_geometric_character\`
-- \`validate_story_script\`
+- Repository: https://github.com/gokerDEV/game
+- Local stdio setup: \`git clone https://github.com/gokerDEV/game && cd game && bun install && bun run mcp\`
+- Programmatic HTTP JSON-RPC 2.0 handler: \`import { handleMcpRequest } from "@goker/game/mcp"\` (no public hosted HTTP endpoint is exposed yet).
+- Tools: \`get_pokking_specs\`, \`get_character_template\`, \`get_character_schema\`, \`validate_character\`, \`render_character\`, \`render_animation\`, \`export_character_pack\`, \`create_geometric_character\`, \`validate_story_script\`.
 `;
 
 writeFileSync(join(PUBLIC_DIR, "llms.txt"), llmsTxt, "utf8");
@@ -475,7 +582,9 @@ writeFileSync(join(PUBLIC_DIR, "llms.txt"), llmsTxt, "utf8");
 // 7. Write public/llms-full.txt (100% Self-Contained Single-File Spec)
 const llmsFullTxt = `# POKKING | Complete Self-Contained AI Specification (llms-full.txt)
 
-This single document contains every coordinate, Z-order rule, art direction rule, animation rule, JSON Schema, canonical manifest, and production workflow needed to create a zero-error, ready-to-import POKKING character pack (\`.pok.zip\` or \`.pok.json\`) or \`POKSCRIPT v1\` cartoon — even if your tool cannot fetch linked sub-files.
+Specification version: ${SPEC_VERSION} | Revision: ${SPEC_REVISION}
+
+This single document contains every coordinate, ground-line formula, Z-order rule, art direction rule, animation rule, real SVG source example, JSON Schema, canonical manifest, POKSCRIPT stage/roster spec, and production workflow needed to create a zero-error, ready-to-import POKKING character pack (\`.pok.zip\` or fallback \`.pok.json\`) or \`POKSCRIPT v1\` cartoon — even if your tool cannot fetch linked sub-files.
 
 Source Entry Point: ${BASE_URL}/llms.txt
 Schema URL: ${BASE_URL}/schemas/character.v1.schema.json
@@ -519,7 +628,7 @@ ${docPokscript}
 
 writeFileSync(join(PUBLIC_DIR, "llms-full.txt"), llmsFullTxt, "utf8");
 
-// 8. Build Complete Canonical king_classic.pok.zip (includes PNG + SVG sheets, guides, preview, manifest, instructions!)
+// 8. Build Complete Canonical king_classic.pok.zip (character.json at ZIP root!)
 zipEntries.unshift(
   { name: "character.json", bytes: enc.encode(`${canonicalJsonStr}\n`) },
   { name: "AI-INSTRUCTIONS.md", bytes: enc.encode(llmsTxt) },
@@ -538,5 +647,5 @@ const packZipBytes = buildZipBytes(zipEntries);
 writeFileSync(join(PACK_DIR, "king_classic.pok.zip"), packZipBytes);
 
 console.log(
-  `Synced POKKING AI-first docs, JSON schema, PNG/SVG guides, and king_classic.pok.zip (${packZipBytes.length} bytes).`,
+  `Synced POKKING v${SPEC_VERSION} (${SPEC_REVISION}) AI docs, JSON schema, PNG/SVG guides, and king_classic.pok.zip (${packZipBytes.length} bytes).`,
 );

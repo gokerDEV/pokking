@@ -1,114 +1,156 @@
 # POKKING | Complete Self-Contained AI Specification (llms-full.txt)
 
-This single document contains every coordinate, Z-order rule, art direction rule, animation rule, JSON Schema, canonical manifest, and production workflow needed to create a zero-error, ready-to-import POKKING character pack (`.pok.zip` or `.pok.json`) or `POKSCRIPT v1` cartoon — even if your tool cannot fetch linked sub-files.
+Specification version: 1.0 | Revision: 2026-12-31
+
+This single document contains every coordinate, ground-line formula, Z-order rule, art direction rule, animation rule, real SVG source example, JSON Schema, canonical manifest, POKSCRIPT stage/roster spec, and production workflow needed to create a zero-error, ready-to-import POKKING character pack (`.pok.zip` or fallback `.pok.json`) or `POKSCRIPT v1` cartoon — even if your tool cannot fetch linked sub-files.
 
 Source Entry Point: https://pokking.com/llms.txt
 Schema URL: https://pokking.com/schemas/character.v1.schema.json
 
 ---
 
-# POKKING AI Character Generation Workflow
+# POKKING AI Character Generation Workflow (v1.0)
+
+Specification version: 1.0 | Revision: 2026-12-31
 
 Follow this exact procedure whenever a user asks you to create a new POKKING character.
 
-## Primary Deliverable Rule
-**Do NOT return only a character illustration or an image-generation prompt.**
-The primary deliverable is a **ready-to-import `.pok.zip` archive** (or a validated single-file `.pok.json` if your runtime cannot produce downloadable ZIP files).
-
-If your environment cannot fetch remote reference assets or schemas, ask the user to upload the canonical pack (https://pokking.com/packs/king_classic/king_classic.pok.zip) rather than inventing engine coordinates.
+## Deliverable Rules (Primary + Fallback)
+- **Primary Deliverable:** A ready-to-import **`<id>.pok.zip`** archive with `character.json` at the ZIP root and `sheets/{head,torso,legs,arm}.svg` (or `.png`).
+- **Fallback Deliverable (when your chat runtime cannot output downloadable ZIP files):** Output a single self-contained **`<id>.pok.json`** JSON block where every `parts.<slot>.src` uses inline `data:image/svg+xml;utf8,...` (with `#` encoded as `%23`) so the user can paste it directly into Character Lab.
+- **Do NOT return only a single whole-body illustration or an image-generation prompt.**
+- If reference assets or schemas cannot be accessed, rely on the inline Quick Technical Summary in `llms.txt` or ask the user to upload https://pokking.com/packs/king_classic/king_classic.pok.zip instead of inventing coordinates.
 
 ## 10-Step Deterministic Workflow
-1. **Read the canonical character specification** (https://pokking.com/llms-full.txt or https://pokking.com/docs/character-anatomy.md).
-2. **Inspect the assembly, art direction, and DO/DON'T guides** (https://pokking.com/guides/assembly.png, https://pokking.com/guides/do.png, https://pokking.com/guides/dont.png).
-3. **Design an original character** matching Bauhaus geometric paper-cutout style with `#fff8eb` cream sticker outlines, flat colors, zero gradients, facing RIGHT.
-4. **Generate all required modular sprite sheets** (`head`, `torso`, `legs`, `arm`, plus optional `prop`).
-   - **Preferred (SVG Path):** Generate crisp deterministic SVGs at exact cell dimensions (`640x76`, `624x56`, `608x36`, `736x52`, `64x28`) with `viewBox="0 0 W H"` and transparent backgrounds.
-   - **Alternative (PNG Path):** Render transparent PNGs at exact aspect ratios (`8:1` cells) with zero gridlines/text/shadows.
-5. **Preserve anchors and animation continuity:** Lock `neck (40,8)`, `shoulder (52,20)`, `hip (38,46)`, and `hand (64,24)`; keep `arm` designed to sit BEHIND `torso`; keep `head` silhouette fixed while animating eyes/mouth.
-6. **Create a schema-compliant `character.json`** validating strictly against https://pokking.com/schemas/character.v1.schema.json.
-7. **Render an assembled character preview** (`preview.svg` or `preview.png`) using Z-order `legs -> prop -> arm -> torso -> head` and inspect that head, torso, arm, and legs join cleanly.
-8. **Validate dimensions, paths, and manifest properties** (every `parts.{slot}.src` resolves inside the ZIP, `schemaVersion === 1`, `frames` is `1` or `8`).
-9. **Package the character as `<id>.pok.zip`** containing `character.json`, `sheets/*`, `preview.svg` (and `preview.png` if available).
-10. **Return the downloadable `.pok.zip` archive to the user** so they can drag-and-drop it straight into POKKING Character Lab (Section 3) with zero manual fixing.
+1. **Read the canonical specification** (https://pokking.com/llms-full.txt or the inline summary in https://pokking.com/llms.txt).
+2. **Inspect the visual guides** (https://pokking.com/guides/assembly.png, https://pokking.com/guides/do.png, https://pokking.com/guides/dont.png) if image browsing is available.
+3. **Design an original character** matching Bauhaus flat geometric paper-cutout style with `#fff8eb` 3-4px miter outlines, zero gradients, facing RIGHT.
+4. **Generate all required modular sprite sheets** (`head`, `torso`, `legs`, `arm`, optional `prop`):
+   - **Preferred (SVG Path):** Generate deterministic SVGs with `xmlns="http://www.w3.org/2000/svg"` and exact `viewBox="0 0 W H"` (`640x76`, `624x56`, `608x36`, `736x52`, `64x28`), transparent background, 8 equal horizontal cells using `<g transform="translate(i * frameWidth, 0)">`.
+   - **Alternative (PNG Path):** Render transparent alpha PNGs whose aspect ratio matches `(frameWidth * frames) : frameHeight` (1x or 2x Retina) with zero gridlines, text, or drop shadows.
+5. **Preserve anchors, ground line, and Z-order:** Lock root-level `sockets.neck (40,8)`, `sockets.shoulder (52,20)`, `sockets.hip (38,46)`, `sockets.hand (64,24)`; keep boot soles along `y = 32..36` in `legs`; design `arm` to sit BEHIND `torso`.
+6. **Create a schema-compliant `character.json`** matching https://pokking.com/schemas/character.v1.schema.json.
+7. **Render an assembled preview** (`preview.svg` / `preview.png`) using Z-order `legs -> prop -> arm -> torso -> head` and verify joints align cleanly.
+8. **Run Stage 1 + Stage 2 validation** (schema check, pivots & sockets within frame bounds, every asset path present, no cell bleed).
+9. **Package the character as `<id>.pok.zip`** with `character.json` at the ZIP root alongside `sheets/*` and `preview.svg`.
+10. **Return the downloadable `.pok.zip` archive** (or fallback self-contained `.pok.json`) to the user.
 
 
 ---
 
-# POKKING Character Anatomy & Assembly Specification (v1)
+# POKKING Character Anatomy & Assembly Specification (v1.0)
+
+Specification version: 1.0 | Revision: 2026-12-31
 
 Visual Reference:
 - Assembly Blueprint PNG: https://pokking.com/guides/assembly.png
 - Assembled Character Preview PNG: https://pokking.com/packs/king_classic/preview.png
 - Animation Contact Sheet PNG: https://pokking.com/packs/king_classic/animation-sheet.png
 
-## 1. Coordinate Systems
-- **Per-Frame Coordinates:** Every sprite part's `pivot` and `sockets` use **top-left `(0, 0)`** inside a **single frame cell** (NOT the full 8-frame strip width!). `+X` goes right, `+Y` goes down.
-- **Puppet World Origin:** The assembled character's origin is **feet-center `(0, 0)`** on the ground line.
-- **Left-Facing Flip Transform:** Every sprite sheet MUST be drawn **facing RIGHT (`+X`)**. When walking or facing left, the engine mirrors the entire rig horizontally around feet-center using `ctx.scale(-1, 1)`.
+## 1. Coordinate Systems & Ground Line
+- **Per-Frame Coordinates:** Every `parts.<slot>.pivot` and root-level `sockets.<name>` uses **top-left `(0, 0)`** inside a **single frame cell** (NOT the full 8-frame strip width). `+X` goes right, `+Y` goes down.
+- **Puppet World Origin & Exact Ground Line:** The assembled puppet's world origin is **feet-center `(0, 0)`** on the ground line.
+  - Engine formula: `legsBottomFromHip = (parts.legs.frameHeight - parts.legs.pivot.y) * (parts.legs.scale ?? 1)`.
+  - With canonical `legs` (`frameHeight = 36`, `pivot.y = 6`), `y = 36` (bottom edge of the `76x36` frame) sits **exactly on world ground `y = 0`**.
+  - Draw standing boot soles along `y = 32..35` (so a 3px cream outline reaches `y = 36` cleanly without clipping or floating).
+- **Torso Pivot vs Upper-Body Hip Rotation:**
+  - `parts.torso.pivot = { x: 39, y: 28 }` is the local image draw anchor of the torso sprite itself.
+  - The entire upper-body group (`prop`, `arm`, `torso`, `head`) is translated to `sockets.hip = { x: 38, y: 46 }` and rotates gently around that hip pivot (`torsoTiltRad`) during walk, poke, crouch, and hurt.
+- **Left-Facing Flip Transform:** Every sprite sheet MUST face **RIGHT (`+X`)**. When moving left, the engine mirrors the entire rig horizontally around feet-center using `ctx.scale(-1, 1)`.
 
 ## 2. Canonical Z-Order (Back to Front)
 Exact render order in `@goker/game` (`PUPPET_LAYER_ORDER`):
 
 | Layer | Part | Attachment & Reason |
 | --- | --- | --- |
-| 1 (Back) | `legs` | Grounded at `y = 0`, `legs.pivot` locks to `torso.sockets.hip`. |
-| 2 | `prop` | Mounted at `arm.sockets.hand` (also holds picked-up realm weapons). |
-| 3 | `arm` | **DRAWN BEHIND TORSO!** Represents the far/left poking arm mounted at `torso.sockets.shoulder`, so the foreground pocketed right arm on `torso` never creates a double-right-arm overlap. |
-| 4 | `torso` | Core body root; its near shoulder cleanly hides the seam of `arm`. |
-| 5 (Front) | `head` | Mounted at `torso.sockets.neck` in front of the collar. |
+| 1 (Back) | `legs` | Grounded at world `y = 0`; `parts.legs.pivot` locks onto `sockets.hip`. |
+| 2 | `prop` | Mounted at `sockets.hand` (also renders picked-up realm weapons). |
+| 3 | `arm` | **DRAWN BEHIND TORSO!** Represents the far/left poking arm mounted at `sockets.shoulder`, so the foreground pocketed right arm on `torso` never creates a double-right-arm overlap. |
+| 4 | `torso` | Core body root; its foreground shoulder hides the seam of `arm`. |
+| 5 (Front) | `head` | Mounted at `sockets.neck` in front of the collar. (Royal Crown in Campaign v2 draws on top of head.) |
 
-## 3. Exact Numeric Socket & Pivot Coordinates
+## 3. Exact Numeric Manifest Properties, Pivots & Sockets
 
-| Part | Strip Frames | Single Frame Size | Full 8-Frame Sheet | Pivot (Local Frame) | Parent Socket |
-| --- | --- | --- | --- | --- | --- |
-| `head` | `1` or `8` | `80 x 76` | `640 x 76` | `{ x: 40, y: 66 }` | `torso.sockets.neck = { x: 40, y: 8 }` |
-| `torso` | `1` or `8` | `78 x 56` | `624 x 56` | `{ x: 39, y: 28 }` | Root (pivots around `hip`) |
-| `legs` | `1` or `8` | `76 x 36` | `608 x 36` | `{ x: 38, y: 6 }` | `torso.sockets.hip = { x: 38, y: 46 }` |
-| `arm` | `1` or `8` | `92 x 52` | `736 x 52` | `{ x: 14, y: 28 }` | `torso.sockets.shoulder = { x: 52, y: 20 }` |
-| `prop` | `1` (optional) | `64 x 28` | `64 x 28` | `{ x: 10, y: 14 }` | `arm.sockets.hand = { x: 64, y: 24 }` |
+Note the distinction between **JSON property path** (all `sockets.*` live at manifest root!) and **coordinate space** (which part's single-frame pixel space the coordinate is measured in):
 
-## 4. Physics Collider & Crouch Transform
-- Standard standing collider: `{ width: 72, height: 122 }` (measured upward from feet-center).
+| Part / Socket | JSON Property Path | Coordinate Space | Canonical Value |
+| --- | --- | --- | --- |
+| Head pivot | `parts.head.pivot` | `head` frame (`80x76`) | `{ "x": 40, "y": 66 }` |
+| Torso pivot | `parts.torso.pivot` | `torso` frame (`78x56`) | `{ "x": 39, "y": 28 }` |
+| Legs pivot | `parts.legs.pivot` | `legs` frame (`76x36`) | `{ "x": 38, "y": 6 }` |
+| Arm pivot | `parts.arm.pivot` | `arm` frame (`92x52`) | `{ "x": 14, "y": 28 }` |
+| Prop pivot | `parts.prop.pivot` | `prop` frame (`64x28`) | `{ "x": 10, "y": 14 }` |
+| Neck socket | `sockets.neck` | `torso` frame (`78x56`) | `{ "x": 40, "y": 8 }` |
+| Shoulder socket | `sockets.shoulder` | `torso` frame (`78x56`) | `{ "x": 52, "y": 20 }` |
+| Hip socket | `sockets.hip` | `torso` frame (`78x56`) | `{ "x": 38, "y": 46 }` |
+| Hand socket | `sockets.hand` | `arm` frame (`92x52`) | `{ "x": 64, "y": 24 }` |
+
+## 4. Hand Socket Semantics (`sockets.hand`)
+- `sockets.hand = { x: 64, y: 24 }` is the single static hand-grip anchor in `arm` frame space used to mount `prop` or picked-up realm weapons.
+- During gameplay, the engine automatically translates any attached weapon by procedural `armThrustX` (`-6px` windup, `+18px` poke extend, `+5px` recoil) and `armLiftY` (`wave` / `cheer`).
+- Therefore, in `arm` frames `0..3` (idle, windup, poke, recoil), keep the fist/grip aligned horizontally near `y = 24..30` (with the pointing finger extending to `x = 84..90` on frame `2:POKE!`, strictly `< 92`). In `5:wave` and `7:cheer`, the arm naturally raises inside the `92x52` frame while weapons are hidden or lifted with `armLiftY`.
+
+## 5. Physics Collider & Crouch Transform
+- Standing collider: `{ "width": 72, "height": 122 }` (measured upward from feet-center `y = 0`).
+- Pixel proportions (overlapping cleanly at neck and hip joints to total `122px` tall):
+  - Head: ~`64px` visible height (`80x76` cell)
+  - Torso: ~`46px` visible height (`78x56` cell)
+  - Legs + boots: `30px` hip-to-ground (`76x36` cell)
 - During **Crouch (`S` / `ArrowDown`)**: upper body shifts down by `+18px`, torso leans `+0.14 rad`, legs squash vertically to `0.72x`, and active collider height drops to `56%` so high projectiles pass safely overhead.
-- Anchor Locking Rule: Every frame of a part MUST keep its joint pixel (`neck`, `shoulder`, `hip`, `hand`) at the exact same pixel coordinate across all 8 cells so the head never detaches during walk or talk!
 
 
 ---
 
-# POKKING Sprite Sheet Specification (v1)
+# POKKING Sprite Sheet Specification (v1.0)
 
-Visual Reference Guides (PNG):
-- Head Guide: https://pokking.com/packs/king_classic/guides/head-guide.png
-- Torso Guide: https://pokking.com/packs/king_classic/guides/torso-guide.png
-- Legs Guide: https://pokking.com/packs/king_classic/guides/legs-guide.png
-- Arm Guide: https://pokking.com/packs/king_classic/guides/arm-guide.png
-- Prop Guide: https://pokking.com/packs/king_classic/guides/prop-guide.png
+Specification version: 1.0 | Revision: 2026-12-31
 
-## 1. Strip Layout Rules
-- Strips are **single-row horizontal sheets** with `frames: 1` or `frames: 8`.
-- Total image width MUST equal `frameWidth * frames`, and height MUST equal `frameHeight`.
-- Example: an 8-frame `head` strip is `640 x 76` (each cell is `80 x 76`, cell `i` occupies `x = [i * 80, (i + 1) * 80]`).
-- **Transparent Background Required:** No solid backdrop boxes, no grid lines, no cell labels, and no drop shadows inside final `sheets/*` assets.
-- **No Cell Bleed:** Artwork in cell `i` MUST stay strictly inside `[i * frameWidth, (i + 1) * frameWidth]`. Crossing cell boundaries causes clipped edges during frame slicing.
+Canonical SVG & PNG Reference Sheets:
+- Head: https://pokking.com/packs/king_classic/sheets/head.svg | https://pokking.com/packs/king_classic/sheets/head.png | Guide: https://pokking.com/packs/king_classic/guides/head-guide.png
+- Torso: https://pokking.com/packs/king_classic/sheets/torso.svg | https://pokking.com/packs/king_classic/sheets/torso.png | Guide: https://pokking.com/packs/king_classic/guides/torso-guide.png
+- Legs: https://pokking.com/packs/king_classic/sheets/legs.svg | https://pokking.com/packs/king_classic/sheets/legs.png | Guide: https://pokking.com/packs/king_classic/guides/legs-guide.png
+- Arm: https://pokking.com/packs/king_classic/sheets/arm.svg | https://pokking.com/packs/king_classic/sheets/arm.png | Guide: https://pokking.com/packs/king_classic/guides/arm-guide.png
+- Prop: https://pokking.com/packs/king_classic/sheets/prop.svg | https://pokking.com/packs/king_classic/sheets/prop.png | Guide: https://pokking.com/packs/king_classic/guides/prop-guide.png
+
+## 1. Logical Frame Size vs Physical Image Resolution (SVG & PNG)
+- In `character.json`, `frameWidth` and `frameHeight` are **logical design units** (e.g., `head: 80 x 76`).
+- At runtime, the engine slices ANY loaded SVG or PNG automatically using:
+  `srcW = naturalWidth / frames`, `srcH = naturalHeight`, then draws each cell scaled cleanly into `frameWidth x frameHeight`.
+- **Aspect Ratio Invariant (Required):**
+  `(naturalWidth / frames) / naturalHeight === frameWidth / frameHeight`
+  - At **1x** (standard SVG `viewBox`): `head` = `640 x 76`, `torso` = `624 x 56`, `legs` = `608 x 36`, `arm` = `736 x 52`, `prop` = `64 x 28`.
+  - At **2x** (optional Retina PNG): `head` = `1280 x 152`, `torso` = `1248 x 112`, `legs` = `1216 x 72`, `arm` = `1472 x 104`, `prop` = `128 x 56`.
+  - In BOTH cases, `character.json` keeps the **1x logical** `frameWidth` / `frameHeight` and `pivot` values!
+- **Transparent Background Required:** No solid boxes, no grid lines, no cell labels, and no drop shadows inside final `sheets/*` assets.
+- **No Cell Bleed:** Artwork in cell `i` MUST stay strictly inside `x = [i * frameWidth, (i + 1) * frameWidth]`.
 
 ## 2. Canonical Frame Maps
 
-| Part | Frame 0 | Frame 1 | Frame 2 | Frame 3 | Frame 4 | Frame 5 | Frame 6 | Frame 7 |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `head` | `0:idle` | `1:blink` | `2:talk1` (half) | `3:talk2` (wide) | `4:grin` | `5:shock` | `6:angry` | `7:dizzy` |
-| `torso` | `0:idle` | `1:walk1` | `2:walk2` | `3:walk3` | `4:walk4` | `5:walk5` | `6:walk6` | `7:hurt` |
-| `legs` | `0:idle` | `1:walk1` | `2:walk2` | `3:walk3` | `4:walk4` | `5:walk5` | `6:walk6` | `7:jump` |
-| `arm` | `0:idle` | `1:windup` | `2:POKE!` | `3:recoil` | `4:point` | `5:wave` | `6:hurt` | `7:cheer` |
-| `prop` | `0:prop` | — | — | — | — | — | — | — |
+| Part | Allowed `frames` | Logical Cell | 1x Full Sheet | Frame 0..7 Sequence |
+| --- | --- | --- | --- | --- |
+| `head` | `1` or `8` | `80 x 76` | `640 x 76` | `0:idle, 1:blink, 2:talk1, 3:talk2, 4:grin, 5:shock, 6:angry, 7:dizzy` |
+| `torso` | `1` or `8` | `78 x 56` | `624 x 56` | `0:idle, 1:walk1, 2:walk2, 3:walk3, 4:walk4, 5:walk5, 6:walk6, 7:hurt` |
+| `legs` | `1` or `8` | `76 x 36` | `608 x 36` | `0:idle, 1:walk1, 2:walk2, 3:walk3, 4:walk4, 5:walk5, 6:walk6, 7:jump` |
+| `arm` | `1` or `8` | `92 x 52` | `736 x 52` | `0:idle, 1:windup, 2:POKE!, 3:recoil, 4:point, 5:wave, 6:hurt, 7:cheer` |
+| `prop` | `1` (const) | `64 x 28` | `64 x 28` | `0:prop` |
 
-## 3. Primary Format Recommendation
-- **SVG (`sheets/*.svg`) is the primary recommended format for AI generation.** Because POKKING uses geometric flat-polygon Bauhaus art, generating deterministic SVG strips guarantees pixel-perfect cell bounds, locked anchor joints, zero background artifacts, and tiny file sizes.
-- **PNG (`sheets/*.png`)** is fully supported (2x resolution recommended, e.g., `1280 x 152` for head) with genuine alpha transparency.
+## 3. Real Working SVG Examples (Canonical `king_classic`)
+**SVG (`sheets/*.svg`) is the primary recommended format for AI generation.** Every multi-frame SVG uses a single root `<svg xmlns="http://www.w3.org/2000/svg" width="W" height="H" viewBox="0 0 W H">` with 8 equal-width groups `<g transform="translate(i * frameWidth, 0)">...</g>`.
+
+### Example A: Single-Frame `sheets/prop.svg` (`64 x 28`)
+```xml
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="28" viewBox="0 0 64 28"> <rect x="4" y="11" width="42" height="6" fill="#fbbf24" stroke="#fff8eb" stroke-width="3"/> <polygon points="44,14 54,4 62,14 54,24" fill="#38bdf8" stroke="#fff8eb" stroke-width="3"/> </svg>
+```
+
+### Example B: 8-Frame Horizontal Strip `sheets/legs.svg` (`608 x 36`, boots grounded at `y = 32`)
+```xml
+<svg xmlns="http://www.w3.org/2000/svg" width="608" height="36" viewBox="0 0 608 36"> <g transform="translate(0,0)"> <polygon points="18,4 58,4 54,18 56,26 46,26 38,16 22,26 12,26" fill="#a91d22" stroke="#fff8eb" stroke-width="4" stroke-linejoin="miter"/> <polygon points="8,25 26,25 28,32 8,32" fill="#18181b" stroke="#fff8eb" stroke-width="3"/> <polygon points="50,25 68,25 70,32 50,32" fill="#18181b" stroke="#fff8eb" stroke-width="3"/> </g> <g transform="translate(76,0)"> <polygon points="18,4 58,4 54,18 62,23 52,23 38,16 16,26 6,26" fill="#a91d22" stroke="#fff8eb" stroke-width="4" stroke-linejoin="miter"/> <polygon points="2,25 20,25 22,32 2,32" fill="#18181b" stroke="#fff8eb" stroke-width="3"/> <polygon points="56,22 74,22 76,29 56,29" fill="#18181b" stroke="#fff8eb" stroke-width="3"/> </g> <g transform="translate(152,0)"> <polygon points="18,4 58,4 54,18 52,26 42,26 38,16 26,22 16,22" fill="#a91d22" stroke="#fff8eb" stroke-width="4" stroke-linejoin="miter"/> <polygon points="12,21 30,21 32,28 12,28" fill="#18181b" stroke="#fff8eb" stroke-width="3"/> <polygon points="46,25 64,25 66,32 46,32" fill="#18181b" stroke="#fff8eb" stroke-width="3"/> </g> <g transform="translate(228,0)"> <polygon points="18,4 58,4 54,18 42,21 32,21 38,16 38,26 28,26" fill="#a91d22" stroke="#fff8eb" stroke-width="4" stroke-linejoin="miter"/> <polygon points="24,25 42,25 44,32 24,32" fill="#18181b" stroke="#fff8eb" stroke-width="3"/> <polygon points="36,20 54,20 56,27 36,27" fill="#18181b" stroke="#fff8eb" stroke-width="3"/> </g> <g transform="translate(304,0)"> <polygon points="18,4 58,4 54,18 12,23 2,23 38,16 64,26 54,26" fill="#a91d22" stroke="#fff8eb" stroke-width="4" stroke-linejoin="miter"/> <polygon points="50,25 68,25 70,32 50,32" fill="#18181b" stroke="#fff8eb" stroke-width="3"/> <polygon points="6,22 24,22 26,29 6,29" fill="#18181b" stroke="#fff8eb" stroke-width="3"/> </g> <g transform="translate(380,0)"> <polygon points="18,4 58,4 54,18 8,26 -2,26 38,16 72,24 62,24" fill="#a91d22" stroke="#fff8eb" stroke-width="4" stroke-linejoin="miter"/> <polygon points="58,23 76,23 78,30 58,30" fill="#18181b" stroke="#fff8eb" stroke-width="3"/> <polygon points="2,25 20,25 22,32 2,32" fill="#18181b" stroke="#fff8eb" stroke-width="3"/> </g> <g transform="translate(456,0)"> <polygon points="18,4 58,4 54,18 24,26 14,26 38,16 50,22 40,22" fill="#a91d22" stroke="#fff8eb" stroke-width="4" stroke-linejoin="miter"/> <polygon points="36,21 54,21 56,28 36,28" fill="#18181b" stroke="#fff8eb" stroke-width="3"/> <polygon points="18,25 36,25 38,32 18,32" fill="#18181b" stroke="#fff8eb" stroke-width="3"/> </g> <g transform="translate(532,0)"> <polygon points="18,4 58,4 54,18 58,15 48,15 38,16 24,17 14,17" fill="#a91d22" stroke="#fff8eb" stroke-width="4" stroke-linejoin="miter"/> <polygon points="10,16 28,16 30,23 10,23" fill="#18181b" stroke="#fff8eb" stroke-width="3"/> <polygon points="52,14 70,14 72,21 52,21" fill="#18181b" stroke="#fff8eb" stroke-width="3"/> </g> </svg>
+```
 
 
 ---
 
-# POKKING Art Direction Specification
+# POKKING Art Direction Specification (v1.0)
 
 Visual Reference Cards:
 - Art Direction Sheet: https://pokking.com/guides/art-direction.png
@@ -116,44 +158,49 @@ Visual Reference Cards:
 - DON'T Reference: https://pokking.com/guides/dont.png
 
 ## Strict Visual Rules
-1. **Geometric Form:** Bold angular Bauhaus paper-cutout polygons. Prefer sharp straight edges, faceted silhouettes, and iconic readable shapes over organic brushwork.
-2. **Sticker Outline:** Wrap outer anatomical silhouettes in a warm cream sticker stroke `#fff8eb`, `stroke-width="3"` to `"4"`, `stroke-linejoin="miter"`.
-3. **Shading Technique:** Flat 2-tone cel shading built from crisp polygon color blocks (e.g., `jacket` + `jacketShadow`).
-4. **No Gradients / No Blur / No Cold White:**
+1. **Geometric Form:** Bold angular Bauhaus paper-cutout polygons (`<polygon>`, `<rect>`, crisp `<path>`). Prefer sharp straight edges and faceted silhouettes over organic brushwork.
+2. **Sticker Outline:** Wrap outer anatomical silhouettes in a warm cream sticker stroke:
+   - `stroke="#fff8eb"`
+   - `stroke-width="3"` to `"4"`
+   - `stroke-linejoin="miter"`
+3. **Shading Technique:** Flat 2-tone cel shading using polygonal color blocks (e.g., `jacket` + `jacketShadow`).
+4. **Forbidden Effects:**
    - **Gradients:** Forbidden.
    - **Soft drop shadows / Gaussian blur:** Forbidden.
    - **Cold pure `#ffffff`:** Avoid; use warm cream `#fff8eb` for outlines and highlights.
 5. **Perspective & Camera Angle:** Pure flat 2D orthographic side-profile, facing **RIGHT (`+X`)**. Never draw 3/4 view or front-facing poses.
-6. **Body Proportions:** Total standing height ~`122px`, width ~`72px`. Oversized expressive head (~`60%` visual focus), compact boxy torso (~`44%`), stubby graphic boots (~`28%`), and a strong reaching poke arm.
-7. **Palette Discipline:** Pick 5-7 high-contrast flat colors per character (skin, hair, primary outfit, shadow outfit, pants, boots, gloves/accents) and keep those exact hex colors identical across every frame.
-8. **Silhouette Identity:** Keep the character's hair, hat, glasses, or signature silhouette geometry consistent across all 8 frames so animations read as one cohesive puppet.
+6. **Pixel Proportions (122px total standing height):**
+   - Standing collider: `72px` wide x `122px` tall.
+   - Expressive angular head (~`64px` visible), compact boxy torso (~`46px` visible), stubby boots (`30px` hip-to-ground, soles resting near `y = 32..36` in the `76x36` legs frame), and an extended reaching poke arm.
+7. **Palette Discipline:** Pick 5-7 high-contrast flat hex colors per character and keep those exact hex values identical across every frame.
+8. **Silhouette Identity:** Keep hair, hat, glasses, or signature silhouette geometry locked across all 8 frames so animations read as one cohesive puppet.
 
 
 ---
 
-# POKKING Animation Continuity & Combat Rules
+# POKKING Animation Continuity & Combat Rules (v1.0)
 
 Reference Contact Sheet: https://pokking.com/packs/king_classic/animation-sheet.png
 
 ## 1. Frame Continuity Rules
 - **Frames are NOT independent character illustrations.** Every cell in a strip is a controlled pose delta of the exact same puppet.
-- **Head (frames 0-7):** Keep head contour, hair, and neck bottom locked around `pivot (40, 66)`. Change ONLY eyes, eyebrows, and mouth (plus subtle `-10 deg` tilt on `7:dizzy`).
-- **Torso & Legs Walk Sync (frames 1-6):** `torso` frames `1..6` and `legs` frames `1..6` advance on the **same `walkPhase` counter**. Keep torso sway subtle (`+-2.5px`) while legs complete a clean alternating stride loop where feet stay near `y = 30..32` in the `76x36` frame.
-- **Jump & Crouch:** `legs` frame `7:jump` tucks boots up cleanly. During crouch, the engine also compresses `legs` vertically (`0.72x`) and drops the upper body by `+18px`.
+- **Head (frames 0-7):** Keep head contour, hair, and neck bottom locked around `parts.head.pivot = { x: 40, y: 66 }`. Change ONLY eyes, eyebrows, and mouth (plus subtle `-10 deg` tilt on `7:dizzy`).
+- **Torso & Legs Walk Sync (frames 1-6):** `torso` frames `1..6` and `legs` frames `1..6` advance on the **exact same `walkPhase` counter**. Keep torso sway subtle (`+-2.5px`) while legs complete a clean alternating stride loop with grounded feet touching `y = 32..35` inside the `76x36` cell.
+- **Jump & Crouch:** `legs` frame `7:jump` tucks boots up cleanly. During crouch (`S` / `ArrowDown`), the engine squashes `legs` vertically (`0.72x`) and drops the upper body by `+18px`.
 
 ## 2. Single-Frame (`frames: 1`) Fallback Behavior
 When a part declares `frames: 1`:
-- Engine always renders frame `0` and applies procedural life automatically:
-  - Subtle breathing bob (`idle`), rhythmic bounce + sway (`walk`), and recoil tilt (`hurt`).
-  - On a 1-frame `head`, talking automatically draws a crisp animated cartoon mouth overlay near the front jaw (`syntheticMouthOpen`).
-- For maximum polish, provide 8 frames for `head`, `legs`, and `arm` (and 1 or 8 frames for `torso`).
+- Engine always renders frame `0` and adds procedural motion automatically:
+  - Breathing bob (`idle`), bounce + sway (`walk`), and recoil tilt (`hurt`).
+  - On a 1-frame `head`, talking automatically draws an animated cartoon mouth overlay near the front jaw (`syntheticMouthOpen`).
+- For full quality, provide 8 frames for `head`, `legs`, and `arm` (and 1 or 8 frames for `torso`). `prop` is always 1 frame (`const: 1`).
 
 ## 3. POKE Attack Timing & Reach
 - Total poke duration: `12 ticks` at `30 FPS` (`0.40s`).
   - `progress 0.00..0.25`: Frame `1:windup` (`armThrustX = -6px`).
-  - `progress 0.25..0.72`: Frame `2:POKE!` (`armThrustX = +18px`, **active hitbox window**!).
+  - `progress 0.25..0.72`: Frame `2:POKE!` (`armThrustX = +18px`, **active hitbox window**).
   - `progress 0.72..1.00`: Frame `3:recoil` (`armThrustX = +5px`).
-- Maximum finger extension on `arm` frame `2` should reach near `x = 84..90` inside the `92x52` cell without clipping past `x = 92`.
+- Maximum finger extension on `arm` frame `2` should reach `x = 84..90` inside the `92x52` cell without clipping past `x = 92`.
 - Base active poke hitbox extends `pokeReach` (`56px`) forward from the front collider edge, plus any picked-up realm weapon's `bonusReach` (`+8px` to `+24px`).
 
 
@@ -161,6 +208,7 @@ When a part declares `frames: 1`:
 
 # POKKING Canonical Character Manifest (`king_classic`)
 
+Specification version: 1.0 | Revision: 2026-12-31
 Machine-readable JSON Schema: https://pokking.com/schemas/character.v1.schema.json
 Direct Manifest JSON: https://pokking.com/packs/king_classic/character.json
 Downloadable Pack (.pok.zip): https://pokking.com/packs/king_classic/king_classic.pok.zip
@@ -169,8 +217,12 @@ Downloadable Pack (.pok.zip): https://pokking.com/packs/king_classic/king_classi
 
 | Format | Best For | How Assets Are Stored |
 | --- | --- | --- |
-| **`.pok.zip`** (Recommended Deliverable) | AI chats, sharing, Character Lab drag-and-drop | Standard ZIP containing `character.json` (with relative paths `sheets/head.svg` or `sheets/head.png`), `sheets/*`, `guides/*`, `preview.png`, and `AI-INSTRUCTIONS.md`. |
-| **`.pok.json`** (Single-File JSON) | Quick copy-paste into Character Lab text box | Single JSON file where every `parts.{slot}.src` is an inline `data:image/svg+xml;utf8,...` (with `#` encoded as `%23`) or `data:image/png;base64,...` URI. |
+| **`.pok.zip`** (Primary Deliverable) | AI chats with file export, sharing, Character Lab drag-and-drop | Standard ZIP with **`character.json` at the ZIP root** (pointing to relative `sheets/head.svg` or `sheets/head.png`), `sheets/*`, `preview.svg` / `preview.png`. (Importer also tolerates a single top-level wrapper folder.) |
+| **`.pok.json`** (Fallback Deliverable) | Chat runtimes without ZIP file creation | Single JSON file where every `parts.<slot>.src` is an inline `data:image/svg+xml;utf8,...` (with `#` encoded as `%23`) or `data:image/png;base64,...` URI. |
+
+## Two-Stage Validation Model
+1. **Stage 1 (Syntax & Schema):** Validate `character.json` against `https://pokking.com/schemas/character.v1.schema.json` (required fields, types, enums, scale limits, `prop.frames === 1`).
+2. **Stage 2 (Geometric & Asset Integrity):** Run `validate_character` / `importCharacterPackZip` from `@goker/game` to verify every `pivot` is inside `[0..frameWidth, 0..frameHeight]`, every `sockets.*` coordinate is inside its host frame bounds, every relative `sheets/*` asset exists inside the ZIP, and the assembled `render_character` preview aligns visually.
 
 ## Canonical `character.json` (`king_classic`)
 
@@ -505,7 +557,7 @@ Downloadable Pack (.pok.zip): https://pokking.com/packs/king_classic/king_classi
                 8
               ],
               "default": 8,
-              "description": "Number of equal-width horizontal cells in the strip. 1 = static frame (engine applies procedural bob/tilt + synthetic mouth on head), 8 = full animated strip (total strip width = frameWidth * 8)."
+              "description": "Number of equal-width horizontal cells in the strip. 1 = static frame (engine applies procedural bob/tilt + synthetic mouth on head), 8 = full animated strip (naturalWidth / frames : naturalHeight must match frameWidth : frameHeight)."
             },
             "frameWidth": {
               "type": "number",
@@ -600,7 +652,7 @@ Downloadable Pack (.pok.zip): https://pokking.com/packs/king_classic/king_classi
                 8
               ],
               "default": 8,
-              "description": "Number of equal-width horizontal cells in the strip. 1 = static frame (engine applies procedural bob/tilt + synthetic mouth on head), 8 = full animated strip (total strip width = frameWidth * 8)."
+              "description": "Number of equal-width horizontal cells in the strip. 1 = static frame (engine applies procedural bob/tilt + synthetic mouth on head), 8 = full animated strip (naturalWidth / frames : naturalHeight must match frameWidth : frameHeight)."
             },
             "frameWidth": {
               "type": "number",
@@ -695,7 +747,7 @@ Downloadable Pack (.pok.zip): https://pokking.com/packs/king_classic/king_classi
                 8
               ],
               "default": 8,
-              "description": "Number of equal-width horizontal cells in the strip. 1 = static frame (engine applies procedural bob/tilt + synthetic mouth on head), 8 = full animated strip (total strip width = frameWidth * 8)."
+              "description": "Number of equal-width horizontal cells in the strip. 1 = static frame (engine applies procedural bob/tilt + synthetic mouth on head), 8 = full animated strip (naturalWidth / frames : naturalHeight must match frameWidth : frameHeight)."
             },
             "frameWidth": {
               "type": "number",
@@ -790,7 +842,7 @@ Downloadable Pack (.pok.zip): https://pokking.com/packs/king_classic/king_classi
                 8
               ],
               "default": 8,
-              "description": "Number of equal-width horizontal cells in the strip. 1 = static frame (engine applies procedural bob/tilt + synthetic mouth on head), 8 = full animated strip (total strip width = frameWidth * 8)."
+              "description": "Number of equal-width horizontal cells in the strip. 1 = static frame (engine applies procedural bob/tilt + synthetic mouth on head), 8 = full animated strip (naturalWidth / frames : naturalHeight must match frameWidth : frameHeight)."
             },
             "frameWidth": {
               "type": "number",
@@ -879,13 +931,9 @@ Downloadable Pack (.pok.zip): https://pokking.com/packs/king_classic/king_classi
               "description": "Inside .pok.zip: relative path such as 'sheets/prop.svg' or 'sheets/prop.png'. Inside standalone .pok.json: inline 'data:image/svg+xml;utf8,...', 'data:image/png;base64,...', or absolute HTTPS URL."
             },
             "frames": {
-              "type": "integer",
-              "enum": [
-                1,
-                8
-              ],
+              "const": 1,
               "default": 1,
-              "description": "Number of equal-width horizontal cells in the strip. 1 = static frame (engine applies procedural bob/tilt + synthetic mouth on head), 8 = full animated strip (total strip width = frameWidth * 8)."
+              "description": "Props are static single-frame assets (frames must be 1)."
             },
             "frameWidth": {
               "type": "number",
@@ -966,6 +1014,22 @@ Downloadable Pack (.pok.zip): https://pokking.com/packs/king_classic/king_classi
 
 # POKKING POKSCRIPT v1 Story & WebM Syntax
 
+Specification version: 1.0 | Revision: 2026-12-31
+
+## Stage Dimensions, Coordinates & Walk Speed
+| Aspect Preset | Canvas Size | Ground Line (`groundY`) | Safe Cast `x` Range | Walk Speed |
+| --- | --- | --- | --- | --- |
+| `16:9` (Landscape) | `1280 x 720` | `620` | `120 .. 1160` | `186 px/sec` (`6.2 px/tick @ 30fps`) |
+| `9:16` (Vertical Shorts/Reels) | `720 x 1280` | `960` | `100 .. 620` | `186 px/sec` (`6.2 px/tick @ 30fps`) |
+
+## Built-in Roster Character IDs
+- `king_classic` (Classic Pokking, scale `1`): The original geometric cutout King with an 8-frame expressive head and signature Poke arm.
+- `shadow_raider` (Shadow Raider, scale `1`): Rival realm patrol puppet built on the exact same 4-part modular rig.
+- `citadel_boss` (Citadel Warden, scale `1.32`): Heavy crowned realm boss (1.35x scale) guarding the stolen Sacred Scepter.
+- `princess_nova` (Princess Nova, scale `1`): Playable heroine and Campaign v2 rescue target.
+- `cyber_pigeon` (Cyber Pigeon, scale `1`): Proof that any wild AI-generated character slots right into Pokking in seconds.
+
+## Syntax Reference
 Write a short 10-to-20 second Pokking 2D cartoon skit using POKSCRIPT v1.
 Output ONLY the plain POKSCRIPT text block.
 
@@ -992,19 +1056,19 @@ Timed beats (seconds + actor + command):
 Skit idea: [DESCRIBE YOUR COMEDY SKIT OR STORY HERE]
 
 ## Voice Audio Sync Extension
-Attach any reachable `.mp3`, `.wav`, or `.ogg` file to a `say` line and the speech bubble + mouth animation stay synced to the real audio duration (and record into the WebM export!):
+Attach any reachable `.mp3`, `.wav`, or `.ogg` file to a `say` line so the speech bubble and mouth animation stay synced to the real audio duration (and record into WebM):
 
 ```text
 0.8s hero say "They poked everything!" audio:https://example.com/line1.mp3
 ```
 
-## Available Realms & Signature Weapons
-- `skyfall-meadow` (Realm tool: Oak Stick, +1 DMG, +8px reach)
-- `copper-canyon` (Realm tool: Copper Pipe, +1 DMG, +12px reach)
-- `foggy-pinewoods` (Realm tool: Pine Branch, +1 DMG, +14px reach)
-- `amber-ruins` (Realm tool: Stone Mace, +2 DMG, +12px reach)
-- `iron-bridge` (Realm tool: Iron Crowbar, +2 DMG, +16px reach)
-- `crimson-wastes` (Realm tool: Crimson Pike, +2 DMG, +20px reach)
-- `obsidian-gate` (Realm tool: Obsidian Halberd, +3 DMG, +20px reach)
-- `the-citadel` (Realm tool: Sacred Scepter, +3 DMG, +24px reach)
+## Available Realms & Signature Dropped Tools
+- `skyfall-meadow` (Realm tool drop: Oak Stick, +1 DMG, +8px reach)
+- `copper-canyon` (Realm tool drop: Copper Pipe, +1 DMG, +12px reach)
+- `foggy-pinewoods` (Realm tool drop: Pine Branch, +1 DMG, +14px reach)
+- `amber-ruins` (Realm tool drop: Stone Mace, +2 DMG, +12px reach)
+- `iron-bridge` (Realm tool drop: Iron Crowbar, +2 DMG, +16px reach)
+- `crimson-wastes` (Realm tool drop: Crimson Pike, +2 DMG, +20px reach)
+- `obsidian-gate` (Realm tool drop: Obsidian Halberd, +3 DMG, +20px reach)
+- `the-citadel` (Realm tool drop: Sacred Scepter, +3 DMG, +24px reach)
 

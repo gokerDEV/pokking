@@ -30,10 +30,9 @@ function loadSavedCustomPuppets(): Record<string, PuppetSpec> {
 }
 
 export function useRoster() {
-  const builtins = useMemo(
-    () => createBuiltinPuppets({ classicImageBase: "/images" }),
-    [],
-  );
+  // Always use the canonical 8-frame vector king_classic so live app, Character Lab,
+  // llms.txt, and king_classic.pok.zip share 100% identical dimensions & frames!
+  const builtins = useMemo(() => createBuiltinPuppets(), []);
   const [customPuppets, setCustomPuppets] = useState<
     Record<string, PuppetSpec>
   >(() => loadSavedCustomPuppets());

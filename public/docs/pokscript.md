@@ -1,5 +1,21 @@
 # POKKING POKSCRIPT v1 Story & WebM Syntax
 
+Specification version: 1.0 | Revision: 2026-12-31
+
+## Stage Dimensions, Coordinates & Walk Speed
+| Aspect Preset | Canvas Size | Ground Line (`groundY`) | Safe Cast `x` Range | Walk Speed |
+| --- | --- | --- | --- | --- |
+| `16:9` (Landscape) | `1280 x 720` | `620` | `120 .. 1160` | `186 px/sec` (`6.2 px/tick @ 30fps`) |
+| `9:16` (Vertical Shorts/Reels) | `720 x 1280` | `960` | `100 .. 620` | `186 px/sec` (`6.2 px/tick @ 30fps`) |
+
+## Built-in Roster Character IDs
+- `king_classic` (Classic Pokking, scale `1`): The original geometric cutout King with an 8-frame expressive head and signature Poke arm.
+- `shadow_raider` (Shadow Raider, scale `1`): Rival realm patrol puppet built on the exact same 4-part modular rig.
+- `citadel_boss` (Citadel Warden, scale `1.32`): Heavy crowned realm boss (1.35x scale) guarding the stolen Sacred Scepter.
+- `princess_nova` (Princess Nova, scale `1`): Playable heroine and Campaign v2 rescue target.
+- `cyber_pigeon` (Cyber Pigeon, scale `1`): Proof that any wild AI-generated character slots right into Pokking in seconds.
+
+## Syntax Reference
 Write a short 10-to-20 second Pokking 2D cartoon skit using POKSCRIPT v1.
 Output ONLY the plain POKSCRIPT text block.
 
@@ -26,18 +42,18 @@ Timed beats (seconds + actor + command):
 Skit idea: [DESCRIBE YOUR COMEDY SKIT OR STORY HERE]
 
 ## Voice Audio Sync Extension
-Attach any reachable `.mp3`, `.wav`, or `.ogg` file to a `say` line and the speech bubble + mouth animation stay synced to the real audio duration (and record into the WebM export!):
+Attach any reachable `.mp3`, `.wav`, or `.ogg` file to a `say` line so the speech bubble and mouth animation stay synced to the real audio duration (and record into WebM):
 
 ```text
 0.8s hero say "They poked everything!" audio:https://example.com/line1.mp3
 ```
 
-## Available Realms & Signature Weapons
-- `skyfall-meadow` (Realm tool: Oak Stick, +1 DMG, +8px reach)
-- `copper-canyon` (Realm tool: Copper Pipe, +1 DMG, +12px reach)
-- `foggy-pinewoods` (Realm tool: Pine Branch, +1 DMG, +14px reach)
-- `amber-ruins` (Realm tool: Stone Mace, +2 DMG, +12px reach)
-- `iron-bridge` (Realm tool: Iron Crowbar, +2 DMG, +16px reach)
-- `crimson-wastes` (Realm tool: Crimson Pike, +2 DMG, +20px reach)
-- `obsidian-gate` (Realm tool: Obsidian Halberd, +3 DMG, +20px reach)
-- `the-citadel` (Realm tool: Sacred Scepter, +3 DMG, +24px reach)
+## Available Realms & Signature Dropped Tools
+- `skyfall-meadow` (Realm tool drop: Oak Stick, +1 DMG, +8px reach)
+- `copper-canyon` (Realm tool drop: Copper Pipe, +1 DMG, +12px reach)
+- `foggy-pinewoods` (Realm tool drop: Pine Branch, +1 DMG, +14px reach)
+- `amber-ruins` (Realm tool drop: Stone Mace, +2 DMG, +12px reach)
+- `iron-bridge` (Realm tool drop: Iron Crowbar, +2 DMG, +16px reach)
+- `crimson-wastes` (Realm tool drop: Crimson Pike, +2 DMG, +20px reach)
+- `obsidian-gate` (Realm tool drop: Obsidian Halberd, +3 DMG, +20px reach)
+- `the-citadel` (Realm tool drop: Sacred Scepter, +3 DMG, +24px reach)

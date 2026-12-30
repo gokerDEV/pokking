@@ -21,6 +21,7 @@ import {
   ArrowUp,
   Bot,
   Clock,
+  Crown,
   FastForward,
   Film,
   Gamepad2,
@@ -89,6 +90,7 @@ export function PlayView({
     hp: number;
     maxHp: number;
     weaponId?: string;
+    crownVisible: boolean;
   }>({
     phase: "ready",
     failReason: null,
@@ -100,6 +102,7 @@ export function PlayView({
     hp: 10,
     maxHp: 10,
     weaponId: undefined,
+    crownVisible: false,
   });
 
   const stageRef = useRef<HTMLDivElement | null>(null);
@@ -197,6 +200,7 @@ export function PlayView({
         hp: world.hero.hp,
         maxHp: world.hero.maxHp,
         weaponId: world.hero.weaponId,
+        crownVisible: world.hero.crownVisible,
       });
     },
     [roster, heroId, enemyId, bossId, sfx],
@@ -480,6 +484,7 @@ export function PlayView({
             hp: world.hero.hp,
             maxHp: world.hero.maxHp,
             weaponId: world.hero.weaponId,
+            crownVisible: world.hero.crownVisible,
           });
         }
       }
@@ -711,6 +716,12 @@ export function PlayView({
                 />
               ))}
             </span>
+            {hud.crownVisible && (
+              <span className="inline-flex items-center gap-1 rounded-full bg-amber-400/25 px-2.5 py-0.5 font-mono text-[10px] font-bold text-amber-200 ring-1 ring-amber-400/50">
+                <Crown className="h-3 w-3" />
+                CROWN
+              </span>
+            )}
             {activeWeapon && (
               <span className="inline-flex items-center gap-1 rounded-full bg-amber-400/20 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-amber-300">
                 <Sword className="h-3 w-3" />
@@ -762,36 +773,38 @@ export function PlayView({
 
         <canvas ref={canvasRef} className="block h-full w-full" />
 
-        {/* Start Gate Overlay (Timer Never Starts Until Player Presses Start!) */}
+        {/* Start Gate Overlay — High-Contrast Card (AAA legibility over ANY bright sky!) */}
         {hud.phase === "ready" && (
-          <div className="absolute inset-0 z-20 flex flex-col items-center justify-center bg-black/60 p-6 text-center backdrop-blur-[2px]">
-            <p className="font-mono text-xs uppercase tracking-[0.22em] text-amber-300">
-              {campaign.title} · {difficulty}
-            </p>
-            <h2 className="mt-2 text-3xl font-extrabold tracking-tight text-[#fff8eb] sm:text-4xl">
-              {chapter.title}
-            </h2>
-            <p className="mt-3 max-w-lg text-sm leading-relaxed text-[#ece3d5] sm:text-base">
-              Time limit:{" "}
-              <span className="font-mono font-bold text-amber-300">
-                {hud.remainingTimeSec.toFixed(0)}s
-              </span>{" "}
-              | Realm tool drop:{" "}
-              <span className="font-semibold text-[#fff8eb]">
-                {realmTool.name} (+{realmTool.bonusDamage} DMG)
-              </span>
-            </p>
-            <button
-              type="button"
-              onClick={handleStartRealm}
-              className="mt-6 inline-flex items-center gap-2 rounded-full bg-amber-400 px-8 py-3.5 text-sm font-extrabold tracking-wide text-[#141210] shadow-lg ring-2 ring-[#fff8eb] transition hover:bg-amber-300 active:scale-[0.98]"
-            >
-              <Play className="h-4 w-4 fill-current" />
-              Start Realm (Enter)
-            </button>
-            <p className="mt-3 font-mono text-xs text-[#d6cdc0]">
-              Duck projectiles with S / Down · Hold Jump on Eggs for Super-Bounce
-            </p>
+          <div className="absolute inset-0 z-20 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
+            <div className="w-full max-w-xl rounded-3xl border border-[#fff8eb]/20 bg-[#141210]/95 px-7 py-7 text-center shadow-2xl">
+              <p className="font-mono text-xs font-semibold uppercase tracking-[0.22em] text-amber-300">
+                {campaign.title} · {difficulty}
+              </p>
+              <h2 className="mt-2 text-3xl font-extrabold tracking-tight text-[#fff8eb] sm:text-4xl">
+                {chapter.title}
+              </h2>
+              <p className="mt-3 text-sm leading-relaxed text-[#e6ddd0] sm:text-base">
+                Time limit:{" "}
+                <span className="font-mono font-bold text-amber-300">
+                  {hud.remainingTimeSec.toFixed(0)}s
+                </span>{" "}
+                | Realm tool drop:{" "}
+                <span className="font-semibold text-[#fff8eb]">
+                  {realmTool.name} (+{realmTool.bonusDamage} DMG)
+                </span>
+              </p>
+              <button
+                type="button"
+                onClick={handleStartRealm}
+                className="mt-6 inline-flex items-center gap-2 rounded-full bg-amber-400 px-8 py-3.5 text-sm font-extrabold tracking-wide text-[#141210] shadow-lg ring-2 ring-[#fff8eb] transition hover:bg-amber-300 active:scale-[0.98]"
+              >
+                <Play className="h-4 w-4 fill-current" />
+                Start Realm (Enter)
+              </button>
+              <p className="mt-4 font-mono text-xs text-[#c2b8a8]">
+                Duck projectiles with S / Down · Hold Jump on Eggs for Super-Bounce
+              </p>
+            </div>
           </div>
         )}
 
@@ -800,112 +813,116 @@ export function PlayView({
           <button
             type="button"
             onClick={handleSkipCutscene}
-            className="absolute bottom-6 right-6 z-20 inline-flex items-center gap-2 rounded-full border border-[#fff8eb]/30 bg-black/80 px-4 py-2 text-xs font-semibold text-[#fff8eb] backdrop-blur hover:bg-black"
+            className="absolute bottom-6 right-6 z-20 inline-flex items-center gap-2 rounded-full border border-[#fff8eb]/35 bg-[#141210]/90 px-4 py-2 text-xs font-semibold text-[#fff8eb] shadow-lg backdrop-blur hover:bg-[#141210]"
           >
             <FastForward className="h-3.5 w-3.5" />
             Skip Cutscene (Enter)
           </button>
         )}
 
-        {/* Chapter Complete Overlay (100% Keyboard Controlled!) */}
+        {/* Chapter Complete Overlay — Solid High-Contrast Card (100% Keyboard Controlled!) */}
         {hud.phase === "chapter_complete" && (
-          <div className="absolute inset-0 z-20 flex flex-col items-center justify-center bg-black/72 p-6 text-center backdrop-blur-sm">
-            <p className="font-mono text-xs uppercase tracking-[0.22em] text-amber-400">
-              Realm Cleared ({difficulty})
-            </p>
-            <h2 className="mt-2 text-3xl font-extrabold text-[#fff8eb] sm:text-4xl">
-              {chapter.title}
-            </h2>
-            <p className="mt-3 max-w-lg text-base text-[#ece3d5]">
-              Score:{" "}
-              <span className="font-mono font-bold text-[#fff8eb]">
-                {hud.score}
-              </span>{" "}
-              | Time left:{" "}
-              <span className="font-mono font-semibold text-emerald-300">
-                {hud.remainingTimeSec.toFixed(1)}s
-              </span>{" "}
-              | Lives bonus:{" "}
-              <span className="font-mono font-semibold text-amber-300">
-                +{attemptsLeft * 300}
-              </span>
-            </p>
-            <p className="mt-1.5 text-sm text-[#d6cdc0]">
-              {hud.eggs > 0
-                ? `${hud.eggs} unbroken egg(s) will hatch in the next realm.`
-                : "Clean sweep! Every egg cracked."}
-            </p>
-            <div className="mt-6 flex flex-wrap items-center justify-center gap-3.5">
-              <button
-                type="button"
-                onClick={() =>
-                  mountChapter(campaignIdx, chapterIdx, carryoverEggs, autoPlay, difficulty, false)
-                }
-                className={`rounded-full px-6 py-3 text-sm font-semibold transition ${
-                  modalFocus === "replay"
-                    ? "bg-[#fff8eb] text-[#141210] ring-2 ring-amber-400"
-                    : "border border-[#fff8eb]/35 text-[#fff8eb] hover:bg-[#fff8eb]/10"
-                }`}
-              >
-                Replay (R)
-              </button>
-              <button
-                type="button"
-                onClick={handleNextChapter}
-                className={`rounded-full px-7 py-3 text-sm font-bold transition ${
-                  modalFocus === "primary"
-                    ? "bg-amber-400 text-[#141210] ring-2 ring-[#fff8eb]"
-                    : "border border-amber-500/60 text-amber-300 hover:bg-amber-500/20"
-                }`}
-              >
-                {chapterIdx + 1 < campaign.chapters.length
-                  ? `Next: Realm ${chapterIdx + 2} (Enter)`
-                  : campaignIdx === 0
-                    ? "Start Campaign v2 (Enter)"
-                    : "Play Again (Enter)"}
-              </button>
+          <div className="absolute inset-0 z-20 flex items-center justify-center bg-black/65 p-4 backdrop-blur-sm">
+            <div className="w-full max-w-xl rounded-3xl border border-[#fff8eb]/20 bg-[#141210]/95 px-7 py-7 text-center shadow-2xl">
+              <p className="font-mono text-xs font-semibold uppercase tracking-[0.22em] text-amber-300">
+                Realm Cleared ({difficulty})
+              </p>
+              <h2 className="mt-2 text-3xl font-extrabold text-[#fff8eb] sm:text-4xl">
+                {chapter.title}
+              </h2>
+              <p className="mt-3 text-base text-[#e6ddd0]">
+                Score:{" "}
+                <span className="font-mono font-bold text-[#fff8eb]">
+                  {hud.score}
+                </span>{" "}
+                | Time left:{" "}
+                <span className="font-mono font-semibold text-emerald-300">
+                  {hud.remainingTimeSec.toFixed(1)}s
+                </span>{" "}
+                | Lives bonus:{" "}
+                <span className="font-mono font-semibold text-amber-300">
+                  +{attemptsLeft * 300}
+                </span>
+              </p>
+              <p className="mt-1.5 text-sm text-[#c2b8a8]">
+                {hud.eggs > 0
+                  ? `${hud.eggs} unbroken egg(s) will hatch in the next realm.`
+                  : "Clean sweep! Every egg cracked."}
+              </p>
+              <div className="mt-6 flex flex-wrap items-center justify-center gap-3.5">
+                <button
+                  type="button"
+                  onClick={() =>
+                    mountChapter(campaignIdx, chapterIdx, carryoverEggs, autoPlay, difficulty, false)
+                  }
+                  className={`rounded-full px-6 py-3 text-sm font-semibold transition ${
+                    modalFocus === "replay"
+                      ? "bg-[#fff8eb] text-[#141210] ring-2 ring-amber-400"
+                      : "border border-[#fff8eb]/40 bg-[#fff8eb]/5 text-[#fff8eb] hover:bg-[#fff8eb]/15"
+                  }`}
+                >
+                  Replay (R)
+                </button>
+                <button
+                  type="button"
+                  onClick={handleNextChapter}
+                  className={`rounded-full px-7 py-3 text-sm font-bold transition ${
+                    modalFocus === "primary"
+                      ? "bg-amber-400 text-[#141210] ring-2 ring-[#fff8eb]"
+                      : "border border-amber-400/70 bg-amber-400/10 text-amber-300 hover:bg-amber-400/20"
+                  }`}
+                >
+                  {chapterIdx + 1 < campaign.chapters.length
+                    ? `Next: Realm ${chapterIdx + 2} (Enter)`
+                    : campaignIdx === 0
+                      ? "Start Campaign v2 (Enter)"
+                      : "Play Again (Enter)"}
+                </button>
+              </div>
+              <p className="mt-4 font-mono text-xs text-[#a89f91]">
+                Use Left / Right + Enter to continue without leaving fullscreen
+              </p>
             </div>
-            <p className="mt-4 font-mono text-xs text-[#c7beb0]">
-              Use Left / Right + Enter to continue without leaving fullscreen
-            </p>
           </div>
         )}
 
-        {/* Realm Failed Overlay (Circular Attempt Badge + Larger Typography!) */}
+        {/* Realm Failed Overlay — Solid High-Contrast Card + Circular Attempt Badge */}
         {hud.phase === "failed" && (
-          <div className="absolute inset-0 z-20 flex flex-col items-center justify-center bg-black/78 p-6 text-center backdrop-blur-sm">
-            <p className="font-mono text-xs uppercase tracking-[0.22em] text-red-400">
-              {hud.failReason === "time" ? "Time Up | PERKELE!" : "Knocked Out!"}
-            </p>
-            <h2 className="mt-2 text-3xl font-extrabold text-[#fff8eb] sm:text-4xl">
-              {attemptsLeft > 0 ? "Realm Failed" : "Out of Attempts!"}
-            </h2>
-            <p className="mt-3 max-w-lg text-base leading-relaxed text-[#ece3d5]">
-              {attemptsLeft > 0 ? (
-                <>
-                  You have{" "}
-                  <span className="mx-1 inline-flex h-8 w-8 items-center justify-center rounded-full bg-[#ea433e] align-middle font-mono text-base font-extrabold text-[#fff8eb] shadow ring-2 ring-[#fff8eb]/80">
-                    {attemptsLeft}
-                  </span>{" "}
-                  attempt{attemptsLeft > 1 ? "s" : ""} left for{" "}
-                  <span className="font-semibold text-[#fff8eb]">
-                    {chapter.title}
-                  </span>
-                  .
-                </>
-              ) : (
-                "All attempts spent. Returning to Realm 1!"
-              )}
-            </p>
-            <button
-              type="button"
-              onClick={handleRetryOrReset}
-              className="mt-6 rounded-full bg-[#ea433e] px-8 py-3.5 text-sm font-bold text-[#fff8eb] shadow-lg ring-2 ring-[#fff8eb] transition hover:bg-[#d83732]"
-            >
-              {attemptsLeft > 0
-                ? "Retry Realm (Enter)"
-                : "Restart from Realm 1 (Enter)"}
-            </button>
+          <div className="absolute inset-0 z-20 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
+            <div className="w-full max-w-xl rounded-3xl border border-[#ea433e]/40 bg-[#141210]/95 px-7 py-7 text-center shadow-2xl">
+              <p className="font-mono text-xs font-semibold uppercase tracking-[0.22em] text-red-400">
+                {hud.failReason === "time" ? "Time Up | PERKELE!" : "Knocked Out!"}
+              </p>
+              <h2 className="mt-2 text-3xl font-extrabold text-[#fff8eb] sm:text-4xl">
+                {attemptsLeft > 0 ? "Realm Failed" : "Out of Attempts!"}
+              </h2>
+              <p className="mt-3 text-base leading-relaxed text-[#e6ddd0]">
+                {attemptsLeft > 0 ? (
+                  <>
+                    You have{" "}
+                    <span className="mx-1 inline-flex h-8 w-8 items-center justify-center rounded-full bg-[#ea433e] align-middle font-mono text-base font-extrabold text-[#fff8eb] shadow ring-2 ring-[#fff8eb]/80">
+                      {attemptsLeft}
+                    </span>{" "}
+                    attempt{attemptsLeft > 1 ? "s" : ""} left for{" "}
+                    <span className="font-semibold text-[#fff8eb]">
+                      {chapter.title}
+                    </span>
+                    .
+                  </>
+                ) : (
+                  "All attempts spent. Returning to Realm 1!"
+                )}
+              </p>
+              <button
+                type="button"
+                onClick={handleRetryOrReset}
+                className="mt-6 rounded-full bg-[#ea433e] px-8 py-3.5 text-sm font-bold text-[#fff8eb] shadow-lg ring-2 ring-[#fff8eb] transition hover:bg-[#d83732]"
+              >
+                {attemptsLeft > 0
+                  ? "Retry Realm (Enter)"
+                  : "Restart from Realm 1 (Enter)"}
+              </button>
+            </div>
           </div>
         )}
       </div>

@@ -1,5 +1,6 @@
 # POKKING Canonical Character Manifest (`king_classic`)
 
+Specification version: 1.0 | Revision: 2026-12-31
 Machine-readable JSON Schema: https://pokking.com/schemas/character.v1.schema.json
 Direct Manifest JSON: https://pokking.com/packs/king_classic/character.json
 Downloadable Pack (.pok.zip): https://pokking.com/packs/king_classic/king_classic.pok.zip
@@ -8,8 +9,12 @@ Downloadable Pack (.pok.zip): https://pokking.com/packs/king_classic/king_classi
 
 | Format | Best For | How Assets Are Stored |
 | --- | --- | --- |
-| **`.pok.zip`** (Recommended Deliverable) | AI chats, sharing, Character Lab drag-and-drop | Standard ZIP containing `character.json` (with relative paths `sheets/head.svg` or `sheets/head.png`), `sheets/*`, `guides/*`, `preview.png`, and `AI-INSTRUCTIONS.md`. |
-| **`.pok.json`** (Single-File JSON) | Quick copy-paste into Character Lab text box | Single JSON file where every `parts.{slot}.src` is an inline `data:image/svg+xml;utf8,...` (with `#` encoded as `%23`) or `data:image/png;base64,...` URI. |
+| **`.pok.zip`** (Primary Deliverable) | AI chats with file export, sharing, Character Lab drag-and-drop | Standard ZIP with **`character.json` at the ZIP root** (pointing to relative `sheets/head.svg` or `sheets/head.png`), `sheets/*`, `preview.svg` / `preview.png`. (Importer also tolerates a single top-level wrapper folder.) |
+| **`.pok.json`** (Fallback Deliverable) | Chat runtimes without ZIP file creation | Single JSON file where every `parts.<slot>.src` is an inline `data:image/svg+xml;utf8,...` (with `#` encoded as `%23`) or `data:image/png;base64,...` URI. |
+
+## Two-Stage Validation Model
+1. **Stage 1 (Syntax & Schema):** Validate `character.json` against `https://pokking.com/schemas/character.v1.schema.json` (required fields, types, enums, scale limits, `prop.frames === 1`).
+2. **Stage 2 (Geometric & Asset Integrity):** Run `validate_character` / `importCharacterPackZip` from `@goker/game` to verify every `pivot` is inside `[0..frameWidth, 0..frameHeight]`, every `sockets.*` coordinate is inside its host frame bounds, every relative `sheets/*` asset exists inside the ZIP, and the assembled `render_character` preview aligns visually.
 
 ## Canonical `character.json` (`king_classic`)
 
