@@ -22,9 +22,9 @@ Downloadable Pack (.pok.zip): https://pokking.com/packs/king_classic/king_classi
 {
   "schemaVersion": 1,
   "id": "king_classic",
-  "name": "Classic Pokking",
+  "name": "Classic POKKING",
   "author": "goker",
-  "description": "The original geometric cutout King with an 8-frame expressive head and signature Poke arm.",
+  "description": "The original geometric cutout King faithfully built from goker's vector artwork with 8-frame expressions and handle-free sword mount.",
   "scale": 1,
   "collider": {
     "width": 72,
@@ -34,19 +34,19 @@ Downloadable Pack (.pok.zip): https://pokking.com/packs/king_classic/king_classi
   "sockets": {
     "neck": {
       "x": 40,
-      "y": 8
+      "y": 12
     },
     "shoulder": {
-      "x": 52,
-      "y": 20
+      "x": 70,
+      "y": 28
     },
     "hip": {
       "x": 38,
       "y": 46
     },
     "hand": {
-      "x": 64,
-      "y": 24
+      "x": 74,
+      "y": 25
     }
   },
   "parts": {
@@ -56,8 +56,8 @@ Downloadable Pack (.pok.zip): https://pokking.com/packs/king_classic/king_classi
       "frameWidth": 80,
       "frameHeight": 76,
       "pivot": {
-        "x": 40,
-        "y": 66
+        "x": 34,
+        "y": 59
       }
     },
     "torso": {
@@ -76,8 +76,8 @@ Downloadable Pack (.pok.zip): https://pokking.com/packs/king_classic/king_classi
       "frameWidth": 76,
       "frameHeight": 36,
       "pivot": {
-        "x": 38,
-        "y": 6
+        "x": 32,
+        "y": 4
       }
     },
     "arm": {
@@ -86,17 +86,17 @@ Downloadable Pack (.pok.zip): https://pokking.com/packs/king_classic/king_classi
       "frameWidth": 92,
       "frameHeight": 52,
       "pivot": {
-        "x": 14,
+        "x": 10,
         "y": 28
       }
     },
     "prop": {
       "src": "sheets/prop.svg",
       "frames": 1,
-      "frameWidth": 64,
+      "frameWidth": 62,
       "frameHeight": 28,
       "pivot": {
-        "x": 10,
+        "x": 2,
         "y": 14
       }
     }

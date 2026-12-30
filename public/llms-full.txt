@@ -63,11 +63,12 @@ Exact render order in `@goker/game` (`PUPPET_LAYER_ORDER`):
 
 | Layer | Part | Attachment & Reason |
 | --- | --- | --- |
-| 1 (Back) | `legs` | Grounded at world `y = 0`; `parts.legs.pivot` locks onto `sockets.hip`. |
-| 2 | `prop` | Mounted at `sockets.hand` (also renders picked-up realm weapons). |
+| 1 (Back) | `legs` | Grounded at world `y = 0`; `parts.legs.pivot` locks onto `sockets.hip`. Stays planted cleanly on crouch. |
+| 2 | `prop` | Handle-free weapon mounted right at fist knuckles (`sockets.hand` + per-frame arm angle) — BEHIND torso! |
 | 3 | `arm` | **DRAWN BEHIND TORSO!** Represents the far/left poking arm mounted at `sockets.shoulder`, so the foreground pocketed right arm on `torso` never creates a double-right-arm overlap. |
-| 4 | `torso` | Core body root; its foreground shoulder hides the seam of `arm`. |
-| 5 (Front) | `head` | Mounted at `sockets.neck` in front of the collar. (Royal Crown in Campaign v2 draws on top of head.) |
+| 4 | `torso` | Core body root; slides cleanly DOWN (`+22px`) overlapping IN FRONT OF `legs` during crouch! |
+| 5 | `head` | Mounted seamlessly into torso V-collar via `sockets.neck`. |
+| 6 (Front) | `crown` | Frontmost 5-point Royal Crown worn on top of head (reclaimed physically from Citadel Boss!). |
 
 ## 3. Exact Numeric Manifest Properties, Pivots & Sockets
 
@@ -75,28 +76,27 @@ Note the distinction between **JSON property path** (all `sockets.*` live at man
 
 | Part / Socket | JSON Property Path | Coordinate Space | Canonical Value |
 | --- | --- | --- | --- |
-| Head pivot | `parts.head.pivot` | `head` frame (`80x76`) | `{ "x": 40, "y": 66 }` |
+| Head pivot | `parts.head.pivot` | `head` frame (`80x76`) | `{ "x": 34, "y": 59 }` |
 | Torso pivot | `parts.torso.pivot` | `torso` frame (`78x56`) | `{ "x": 39, "y": 28 }` |
-| Legs pivot | `parts.legs.pivot` | `legs` frame (`76x36`) | `{ "x": 38, "y": 6 }` |
-| Arm pivot | `parts.arm.pivot` | `arm` frame (`92x52`) | `{ "x": 14, "y": 28 }` |
-| Prop pivot | `parts.prop.pivot` | `prop` frame (`64x28`) | `{ "x": 10, "y": 14 }` |
-| Neck socket | `sockets.neck` | `torso` frame (`78x56`) | `{ "x": 40, "y": 8 }` |
-| Shoulder socket | `sockets.shoulder` | `torso` frame (`78x56`) | `{ "x": 52, "y": 20 }` |
+| Legs pivot | `parts.legs.pivot` | `legs` frame (`76x36`) | `{ "x": 32, "y": 4 }` |
+| Arm pivot | `parts.arm.pivot` | `arm` frame (`92x52`) | `{ "x": 10, "y": 28 }` |
+| Prop pivot | `parts.prop.pivot` | `prop` frame (`62x28`) | `{ "x": 2, "y": 14 }` |
+| Neck socket | `sockets.neck` | `torso` frame (`78x56`) | `{ "x": 40, "y": 12 }` |
+| Shoulder socket | `sockets.shoulder` | `torso` frame (`78x56`) | `{ "x": 70, "y": 28 }` |
 | Hip socket | `sockets.hip` | `torso` frame (`78x56`) | `{ "x": 38, "y": 46 }` |
-| Hand socket | `sockets.hand` | `arm` frame (`92x52`) | `{ "x": 64, "y": 24 }` |
+| Hand socket | `sockets.hand` | `arm` frame (`92x52`) | `{ "x": 74, "y": 25 }` |
 
-## 4. Hand Socket Semantics (`sockets.hand`)
-- `sockets.hand = { x: 64, y: 24 }` is the single static hand-grip anchor in `arm` frame space used to mount `prop` or picked-up realm weapons.
-- During gameplay, the engine automatically translates any attached weapon by procedural `armThrustX` (`-6px` windup, `+18px` poke extend, `+5px` recoil) and `armLiftY` (`wave` / `cheer`).
-- Therefore, in `arm` frames `0..3` (idle, windup, poke, recoil), keep the fist/grip aligned horizontally near `y = 24..30` (with the pointing finger extending to `x = 84..90` on frame `2:POKE!`, strictly `< 92`). In `5:wave` and `7:cheer`, the arm naturally raises inside the `92x52` frame while weapons are hidden or lifted with `armLiftY`.
+## 4. Handle-Free Hand Socket Semantics (`sockets.hand`)
+- `sockets.hand = { x: 74, y: 25 }` sits right in front of the closed fist knuckles in `arm` frame space.
+- Because weapons mount at the **front of the closed fist** (`prop.pivot = { x: 2, y: 14 }`), **no weapon ever needs a palm handle** — the guard/base starts flush at the knuckles and automatically tracks per-frame fist position and rotation across `idle`, `windup`, `poke`, `wave`, and `cheer`!
 
 ## 5. Physics Collider & Crouch Transform
 - Standing collider: `{ "width": 72, "height": 122 }` (measured upward from feet-center `y = 0`).
-- Pixel proportions (overlapping cleanly at neck and hip joints to total `122px` tall):
-  - Head: ~`64px` visible height (`80x76` cell)
+- Pixel proportions (interlocking seamlessly at neck & hip joints to total `122px` tall):
+  - Head: ~`60px` visible height (`80x76` cell)
   - Torso: ~`46px` visible height (`78x56` cell)
-  - Legs + boots: `30px` hip-to-ground (`76x36` cell)
-- During **Crouch (`S` / `ArrowDown`)**: upper body shifts down by `+18px`, torso leans `+0.14 rad`, legs squash vertically to `0.72x`, and active collider height drops to `56%` so high projectiles pass safely overhead.
+  - Legs + boots: `32px` hip-to-ground (`76x36` cell, boot soles at `y = 35..36`)
+- During **Crouch (`S` / `ArrowDown`)**: `legs` stay planted cleanly while the upper body (`prop + arm + torso + head + crown`) slides straight down by `+22px` overlapping IN FRONT of `legs`, lowering collider height to `50%` so BOTH high projectiles AND horizontal enemy/boss pokes sail safely overhead!
 
 
 ---
@@ -139,12 +139,12 @@ Canonical SVG & PNG Reference Sheets:
 
 ### Example A: Single-Frame `sheets/prop.svg` (`64 x 28`)
 ```xml
-<svg xmlns="http://www.w3.org/2000/svg" width="64" height="28" viewBox="0 0 64 28"> <rect x="4" y="11" width="42" height="6" fill="#fbbf24" stroke="#fff8eb" stroke-width="3"/> <polygon points="44,14 54,4 62,14 54,24" fill="#38bdf8" stroke="#fff8eb" stroke-width="3"/> </svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="62" height="28" viewBox="0 0 62 28"> <rect x="2" y="4" width="5" height="20" fill="#5E7075"/> <polygon points="9,10 51,10 60,13 9,13" fill="#5E7075"/> <polygon points="9,15 60,15 51,18 9,18" fill="#5E7075"/> </svg>
 ```
 
 ### Example B: 8-Frame Horizontal Strip `sheets/legs.svg` (`608 x 36`, boots grounded at `y = 32`)
 ```xml
-<svg xmlns="http://www.w3.org/2000/svg" width="608" height="36" viewBox="0 0 608 36"> <g transform="translate(0,0)"> <polygon points="18,4 58,4 54,18 56,26 46,26 38,16 22,26 12,26" fill="#a91d22" stroke="#fff8eb" stroke-width="4" stroke-linejoin="miter"/> <polygon points="8,25 26,25 28,32 8,32" fill="#18181b" stroke="#fff8eb" stroke-width="3"/> <polygon points="50,25 68,25 70,32 50,32" fill="#18181b" stroke="#fff8eb" stroke-width="3"/> </g> <g transform="translate(76,0)"> <polygon points="18,4 58,4 54,18 62,23 52,23 38,16 16,26 6,26" fill="#a91d22" stroke="#fff8eb" stroke-width="4" stroke-linejoin="miter"/> <polygon points="2,25 20,25 22,32 2,32" fill="#18181b" stroke="#fff8eb" stroke-width="3"/> <polygon points="56,22 74,22 76,29 56,29" fill="#18181b" stroke="#fff8eb" stroke-width="3"/> </g> <g transform="translate(152,0)"> <polygon points="18,4 58,4 54,18 52,26 42,26 38,16 26,22 16,22" fill="#a91d22" stroke="#fff8eb" stroke-width="4" stroke-linejoin="miter"/> <polygon points="12,21 30,21 32,28 12,28" fill="#18181b" stroke="#fff8eb" stroke-width="3"/> <polygon points="46,25 64,25 66,32 46,32" fill="#18181b" stroke="#fff8eb" stroke-width="3"/> </g> <g transform="translate(228,0)"> <polygon points="18,4 58,4 54,18 42,21 32,21 38,16 38,26 28,26" fill="#a91d22" stroke="#fff8eb" stroke-width="4" stroke-linejoin="miter"/> <polygon points="24,25 42,25 44,32 24,32" fill="#18181b" stroke="#fff8eb" stroke-width="3"/> <polygon points="36,20 54,20 56,27 36,27" fill="#18181b" stroke="#fff8eb" stroke-width="3"/> </g> <g transform="translate(304,0)"> <polygon points="18,4 58,4 54,18 12,23 2,23 38,16 64,26 54,26" fill="#a91d22" stroke="#fff8eb" stroke-width="4" stroke-linejoin="miter"/> <polygon points="50,25 68,25 70,32 50,32" fill="#18181b" stroke="#fff8eb" stroke-width="3"/> <polygon points="6,22 24,22 26,29 6,29" fill="#18181b" stroke="#fff8eb" stroke-width="3"/> </g> <g transform="translate(380,0)"> <polygon points="18,4 58,4 54,18 8,26 -2,26 38,16 72,24 62,24" fill="#a91d22" stroke="#fff8eb" stroke-width="4" stroke-linejoin="miter"/> <polygon points="58,23 76,23 78,30 58,30" fill="#18181b" stroke="#fff8eb" stroke-width="3"/> <polygon points="2,25 20,25 22,32 2,32" fill="#18181b" stroke="#fff8eb" stroke-width="3"/> </g> <g transform="translate(456,0)"> <polygon points="18,4 58,4 54,18 24,26 14,26 38,16 50,22 40,22" fill="#a91d22" stroke="#fff8eb" stroke-width="4" stroke-linejoin="miter"/> <polygon points="36,21 54,21 56,28 36,28" fill="#18181b" stroke="#fff8eb" stroke-width="3"/> <polygon points="18,25 36,25 38,32 18,32" fill="#18181b" stroke="#fff8eb" stroke-width="3"/> </g> <g transform="translate(532,0)"> <polygon points="18,4 58,4 54,18 58,15 48,15 38,16 24,17 14,17" fill="#a91d22" stroke="#fff8eb" stroke-width="4" stroke-linejoin="miter"/> <polygon points="10,16 28,16 30,23 10,23" fill="#18181b" stroke="#fff8eb" stroke-width="3"/> <polygon points="52,14 70,14 72,21 52,21" fill="#18181b" stroke="#fff8eb" stroke-width="3"/> </g> </svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="608" height="36" viewBox="0 0 608 36"> <g transform="translate(0,0)"> <polygon points="10,4 66,4 66,24 64,27 52,24 44,15 30,26 7,23 6,13" fill="#BE1E2D"/> <polygon points="6,26 31,30 31,35 6,35" fill="#111113"/> <polygon points="50,27 70,32 70,35 50,35" fill="#111113"/> </g> <g transform="translate(76,0)"> <polygon points="10,4 66,4 66,24 68,24 56,21 44,15 26,26 3,23 6,13" fill="#BE1E2D"/> <polygon points="2,26 27,30 27,35 2,35" fill="#111113"/> <polygon points="54,24 74,29 74,32 54,32" fill="#111113"/> </g> <g transform="translate(152,0)"> <polygon points="10,4 66,4 66,24 60,27 48,24 44,15 38,22 15,19 6,13" fill="#BE1E2D"/> <polygon points="14,22 39,26 39,31 14,31" fill="#111113"/> <polygon points="46,27 66,32 66,35 46,35" fill="#111113"/> </g> <g transform="translate(228,0)"> <polygon points="10,4 66,4 66,24 50,22 38,19 44,15 50,26 27,23 6,13" fill="#BE1E2D"/> <polygon points="26,26 51,30 51,35 26,35" fill="#111113"/> <polygon points="36,22 56,27 56,30 36,30" fill="#111113"/> </g> <g transform="translate(304,0)"> <polygon points="10,4 66,4 66,24 22,24 10,21 44,15 72,26 49,23 6,13" fill="#BE1E2D"/> <polygon points="48,26 73,30 73,35 48,35" fill="#111113"/> <polygon points="8,24 28,29 28,32 8,32" fill="#111113"/> </g> <g transform="translate(380,0)"> <polygon points="10,4 66,4 66,24 18,27 6,24 44,15 78,24 55,21 6,13" fill="#BE1E2D"/> <polygon points="54,24 79,28 79,33 54,33" fill="#111113"/> <polygon points="4,27 24,32 24,35 4,35" fill="#111113"/> </g> <g transform="translate(456,0)"> <polygon points="10,4 66,4 66,24 34,27 22,24 44,15 60,22 37,19 6,13" fill="#BE1E2D"/> <polygon points="36,22 61,26 61,31 36,31" fill="#111113"/> <polygon points="20,27 40,32 40,35 20,35" fill="#111113"/> </g> <g transform="translate(532,0)"> <polygon points="10,4 66,4 66,24 66,16 54,13 44,15 34,17 11,14 6,13" fill="#BE1E2D"/> <polygon points="10,17 35,21 35,26 10,26" fill="#111113"/> <polygon points="52,16 72,21 72,24 52,24" fill="#111113"/> </g> </svg>
 ```
 
 
@@ -230,9 +230,9 @@ Downloadable Pack (.pok.zip): https://pokking.com/packs/king_classic/king_classi
 {
   "schemaVersion": 1,
   "id": "king_classic",
-  "name": "Classic Pokking",
+  "name": "Classic POKKING",
   "author": "goker",
-  "description": "The original geometric cutout King with an 8-frame expressive head and signature Poke arm.",
+  "description": "The original geometric cutout King faithfully built from goker's vector artwork with 8-frame expressions and handle-free sword mount.",
   "scale": 1,
   "collider": {
     "width": 72,
@@ -242,19 +242,19 @@ Downloadable Pack (.pok.zip): https://pokking.com/packs/king_classic/king_classi
   "sockets": {
     "neck": {
       "x": 40,
-      "y": 8
+      "y": 12
     },
     "shoulder": {
-      "x": 52,
-      "y": 20
+      "x": 70,
+      "y": 28
     },
     "hip": {
       "x": 38,
       "y": 46
     },
     "hand": {
-      "x": 64,
-      "y": 24
+      "x": 74,
+      "y": 25
     }
   },
   "parts": {
@@ -264,8 +264,8 @@ Downloadable Pack (.pok.zip): https://pokking.com/packs/king_classic/king_classi
       "frameWidth": 80,
       "frameHeight": 76,
       "pivot": {
-        "x": 40,
-        "y": 66
+        "x": 34,
+        "y": 59
       }
     },
     "torso": {
@@ -284,8 +284,8 @@ Downloadable Pack (.pok.zip): https://pokking.com/packs/king_classic/king_classi
       "frameWidth": 76,
       "frameHeight": 36,
       "pivot": {
-        "x": 38,
-        "y": 6
+        "x": 32,
+        "y": 4
       }
     },
     "arm": {
@@ -294,17 +294,17 @@ Downloadable Pack (.pok.zip): https://pokking.com/packs/king_classic/king_classi
       "frameWidth": 92,
       "frameHeight": 52,
       "pivot": {
-        "x": 14,
+        "x": 10,
         "y": 28
       }
     },
     "prop": {
       "src": "sheets/prop.svg",
       "frames": 1,
-      "frameWidth": 64,
+      "frameWidth": 62,
       "frameHeight": 28,
       "pivot": {
-        "x": 10,
+        "x": 2,
         "y": 14
       }
     }
@@ -322,7 +322,7 @@ Downloadable Pack (.pok.zip): https://pokking.com/packs/king_classic/king_classi
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://pokking.com/schemas/character.v1.schema.json",
   "title": "POKKING Character Manifest (v1)",
-  "description": "Canonical character manifest used by @goker/game and POKKING. Works both as a standalone .pok.json (with inline data:image/* URIs) and as character.json inside a .pok.zip archive (with relative sheets/*.svg or sheets/*.png paths). Canonical Z-order back-to-front: legs -> prop -> arm -> torso -> head.",
+  "description": "Canonical character manifest used by @goker/game and POKKING. Works both as a standalone .pok.json (with inline data:image/* URIs) and as character.json inside a .pok.zip archive (with relative sheets/*.svg or sheets/*.png paths). Canonical Z-order back-to-front: legs -> prop -> arm -> torso -> head -> crown.",
   "type": "object",
   "required": [
     "schemaVersion",
@@ -412,19 +412,19 @@ Downloadable Pack (.pok.zip): https://pokking.com/packs/king_classic/king_classi
       "default": {
         "neck": {
           "x": 40,
-          "y": 8
+          "y": 12
         },
         "shoulder": {
-          "x": 52,
-          "y": 20
+          "x": 70,
+          "y": 28
         },
         "hip": {
           "x": 38,
           "y": 46
         },
         "hand": {
-          "x": 64,
-          "y": 24
+          "x": 74,
+          "y": 25
         }
       },
       "description": "Attachment coordinates. neck, shoulder, and hip are in TORSO single-frame coordinates (top-left 0,0). hand is in ARM single-frame coordinates (top-left 0,0).",
@@ -448,7 +448,7 @@ Downloadable Pack (.pok.zip): https://pokking.com/packs/king_classic/king_classi
           },
           "default": {
             "x": 40,
-            "y": 8
+            "y": 12
           },
           "description": "Torso-local anchor where head.pivot attaches."
         },
@@ -470,8 +470,8 @@ Downloadable Pack (.pok.zip): https://pokking.com/packs/king_classic/king_classi
             }
           },
           "default": {
-            "x": 52,
-            "y": 20
+            "x": 70,
+            "y": 28
           },
           "description": "Torso-local anchor where arm.pivot attaches (arm renders BEHIND torso)."
         },
@@ -516,8 +516,8 @@ Downloadable Pack (.pok.zip): https://pokking.com/packs/king_classic/king_classi
             }
           },
           "default": {
-            "x": 64,
-            "y": 24
+            "x": 74,
+            "y": 25
           },
           "description": "Arm-local anchor where prop.pivot (or picked-up realm weapon) attaches."
         }
@@ -591,8 +591,8 @@ Downloadable Pack (.pok.zip): https://pokking.com/packs/king_classic/king_classi
                 }
               },
               "default": {
-                "x": 40,
-                "y": 66
+                "x": 34,
+                "y": 59
               },
               "description": "Anchor pivot inside a single frame (top-left origin) that locks onto the parent socket."
             },
@@ -781,8 +781,8 @@ Downloadable Pack (.pok.zip): https://pokking.com/packs/king_classic/king_classi
                 }
               },
               "default": {
-                "x": 38,
-                "y": 6
+                "x": 32,
+                "y": 4
               },
               "description": "Anchor pivot inside a single frame (top-left origin) that locks onto the parent socket."
             },
@@ -876,7 +876,7 @@ Downloadable Pack (.pok.zip): https://pokking.com/packs/king_classic/king_classi
                 }
               },
               "default": {
-                "x": 14,
+                "x": 10,
                 "y": 28
               },
               "description": "Anchor pivot inside a single frame (top-left origin) that locks onto the parent socket."
@@ -939,7 +939,7 @@ Downloadable Pack (.pok.zip): https://pokking.com/packs/king_classic/king_classi
               "type": "number",
               "minimum": 8,
               "maximum": 512,
-              "default": 64,
+              "default": 62,
               "description": "Logical width of a single frame cell in puppet design pixels."
             },
             "frameHeight": {
@@ -967,7 +967,7 @@ Downloadable Pack (.pok.zip): https://pokking.com/packs/king_classic/king_classi
                 }
               },
               "default": {
-                "x": 10,
+                "x": 2,
                 "y": 14
               },
               "description": "Anchor pivot inside a single frame (top-left origin) that locks onto the parent socket."
@@ -1023,14 +1023,14 @@ Specification version: 1.0 | Revision: 2026-12-31
 | `9:16` (Vertical Shorts/Reels) | `720 x 1280` | `960` | `100 .. 620` | `186 px/sec` (`6.2 px/tick @ 30fps`) |
 
 ## Built-in Roster Character IDs
-- `king_classic` (Classic Pokking, scale `1`): The original geometric cutout King with an 8-frame expressive head and signature Poke arm.
-- `shadow_raider` (Shadow Raider, scale `1`): Rival realm patrol puppet built on the exact same 4-part modular rig.
-- `citadel_boss` (Citadel Warden, scale `1.32`): Heavy crowned realm boss (1.35x scale) guarding the stolen Sacred Scepter.
+- `king_classic` (Classic POKKING, scale `1`): The original geometric cutout King faithfully built from goker's vector artwork with 8-frame expressions and handle-free sword mount.
+- `shadow_raider` (Shadow Raider, scale `1`): Rival realm patrol puppet built on the exact same seamless Bauhaus rig.
+- `citadel_boss` (Citadel Warden, scale `1.28`): Armored Citadel boss (1.28x scale) wearing the stolen Royal Crown.
 - `princess_nova` (Princess Nova, scale `1`): Playable heroine and Campaign v2 rescue target.
-- `cyber_pigeon` (Cyber Pigeon, scale `1`): Proof that any wild AI-generated character slots right into Pokking in seconds.
+- `cyber_pigeon` (Cyber Pigeon, scale `1`): Proof that any wild AI-generated character slots right into POKKING in seconds.
 
 ## Syntax Reference
-Write a short 10-to-20 second Pokking 2D cartoon skit using POKSCRIPT v1.
+Write a short 10-to-20 second POKKING 2D cartoon skit using POKSCRIPT v1.
 Output ONLY the plain POKSCRIPT text block.
 
 Syntax:
@@ -1063,12 +1063,12 @@ Attach any reachable `.mp3`, `.wav`, or `.ogg` file to a `say` line so the speec
 ```
 
 ## Available Realms & Signature Dropped Tools
-- `skyfall-meadow` (Realm tool drop: Oak Stick, +1 DMG, +8px reach)
-- `copper-canyon` (Realm tool drop: Copper Pipe, +1 DMG, +12px reach)
-- `foggy-pinewoods` (Realm tool drop: Pine Branch, +1 DMG, +14px reach)
-- `amber-ruins` (Realm tool drop: Stone Mace, +2 DMG, +12px reach)
-- `iron-bridge` (Realm tool drop: Iron Crowbar, +2 DMG, +16px reach)
-- `crimson-wastes` (Realm tool drop: Crimson Pike, +2 DMG, +20px reach)
-- `obsidian-gate` (Realm tool drop: Obsidian Halberd, +3 DMG, +20px reach)
-- `the-citadel` (Realm tool drop: Sacred Scepter, +3 DMG, +24px reach)
+- `skyfall-meadow` (Realm tool drop: Oak Stick, +1 DMG, +6px reach)
+- `copper-canyon` (Realm tool drop: Copper Pipe, +1 DMG, +10px reach)
+- `foggy-pinewoods` (Realm tool drop: Pine Branch, +1 DMG, +12px reach)
+- `amber-ruins` (Realm tool drop: Stone Mace, +2 DMG, +10px reach)
+- `iron-bridge` (Realm tool drop: Iron Crowbar, +2 DMG, +14px reach)
+- `crimson-wastes` (Realm tool drop: Crimson Pike, +2 DMG, +16px reach)
+- `obsidian-gate` (Realm tool drop: Obsidian Halberd, +3 DMG, +16px reach)
+- `the-citadel` (Realm tool drop: Royal Sword, +3 DMG, +18px reach)
 

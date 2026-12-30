@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://pokking.com/schemas/character.v1.schema.json",
   "title": "POKKING Character Manifest (v1)",
-  "description": "Canonical character manifest used by @goker/game and POKKING. Works both as a standalone .pok.json (with inline data:image/* URIs) and as character.json inside a .pok.zip archive (with relative sheets/*.svg or sheets/*.png paths). Canonical Z-order back-to-front: legs -> prop -> arm -> torso -> head.",
+  "description": "Canonical character manifest used by @goker/game and POKKING. Works both as a standalone .pok.json (with inline data:image/* URIs) and as character.json inside a .pok.zip archive (with relative sheets/*.svg or sheets/*.png paths). Canonical Z-order back-to-front: legs -> prop -> arm -> torso -> head -> crown.",
   "type": "object",
   "required": [
     "schemaVersion",
@@ -92,19 +92,19 @@
       "default": {
         "neck": {
           "x": 40,
-          "y": 8
+          "y": 12
         },
         "shoulder": {
-          "x": 52,
-          "y": 20
+          "x": 70,
+          "y": 28
         },
         "hip": {
           "x": 38,
           "y": 46
         },
         "hand": {
-          "x": 64,
-          "y": 24
+          "x": 74,
+          "y": 25
         }
       },
       "description": "Attachment coordinates. neck, shoulder, and hip are in TORSO single-frame coordinates (top-left 0,0). hand is in ARM single-frame coordinates (top-left 0,0).",
@@ -128,7 +128,7 @@
           },
           "default": {
             "x": 40,
-            "y": 8
+            "y": 12
           },
           "description": "Torso-local anchor where head.pivot attaches."
         },
@@ -150,8 +150,8 @@
             }
           },
           "default": {
-            "x": 52,
-            "y": 20
+            "x": 70,
+            "y": 28
           },
           "description": "Torso-local anchor where arm.pivot attaches (arm renders BEHIND torso)."
         },
@@ -196,8 +196,8 @@
             }
           },
           "default": {
-            "x": 64,
-            "y": 24
+            "x": 74,
+            "y": 25
           },
           "description": "Arm-local anchor where prop.pivot (or picked-up realm weapon) attaches."
         }
@@ -271,8 +271,8 @@
                 }
               },
               "default": {
-                "x": 40,
-                "y": 66
+                "x": 34,
+                "y": 59
               },
               "description": "Anchor pivot inside a single frame (top-left origin) that locks onto the parent socket."
             },
@@ -461,8 +461,8 @@
                 }
               },
               "default": {
-                "x": 38,
-                "y": 6
+                "x": 32,
+                "y": 4
               },
               "description": "Anchor pivot inside a single frame (top-left origin) that locks onto the parent socket."
             },
@@ -556,7 +556,7 @@
                 }
               },
               "default": {
-                "x": 14,
+                "x": 10,
                 "y": 28
               },
               "description": "Anchor pivot inside a single frame (top-left origin) that locks onto the parent socket."
@@ -619,7 +619,7 @@
               "type": "number",
               "minimum": 8,
               "maximum": 512,
-              "default": 64,
+              "default": 62,
               "description": "Logical width of a single frame cell in puppet design pixels."
             },
             "frameHeight": {
@@ -647,7 +647,7 @@
                 }
               },
               "default": {
-                "x": 10,
+                "x": 2,
                 "y": 14
               },
               "description": "Anchor pivot inside a single frame (top-left origin) that locks onto the parent socket."

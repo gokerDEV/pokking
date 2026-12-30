@@ -563,6 +563,12 @@ export function CharacterLabView({
                     actorRef.current.propVisible = !actorRef.current.propVisible;
                   },
                 },
+                {
+                  label: "Toggle Crown",
+                  run: () => {
+                    actorRef.current.crownVisible = !actorRef.current.crownVisible;
+                  },
+                },
               ].map((btn) => (
                 <button
                   key={btn.label}

@@ -9,14 +9,14 @@ Specification version: 1.0 | Revision: 2026-12-31
 | `9:16` (Vertical Shorts/Reels) | `720 x 1280` | `960` | `100 .. 620` | `186 px/sec` (`6.2 px/tick @ 30fps`) |
 
 ## Built-in Roster Character IDs
-- `king_classic` (Classic Pokking, scale `1`): The original geometric cutout King with an 8-frame expressive head and signature Poke arm.
-- `shadow_raider` (Shadow Raider, scale `1`): Rival realm patrol puppet built on the exact same 4-part modular rig.
-- `citadel_boss` (Citadel Warden, scale `1.32`): Heavy crowned realm boss (1.35x scale) guarding the stolen Sacred Scepter.
+- `king_classic` (Classic POKKING, scale `1`): The original geometric cutout King faithfully built from goker's vector artwork with 8-frame expressions and handle-free sword mount.
+- `shadow_raider` (Shadow Raider, scale `1`): Rival realm patrol puppet built on the exact same seamless Bauhaus rig.
+- `citadel_boss` (Citadel Warden, scale `1.28`): Armored Citadel boss (1.28x scale) wearing the stolen Royal Crown.
 - `princess_nova` (Princess Nova, scale `1`): Playable heroine and Campaign v2 rescue target.
-- `cyber_pigeon` (Cyber Pigeon, scale `1`): Proof that any wild AI-generated character slots right into Pokking in seconds.
+- `cyber_pigeon` (Cyber Pigeon, scale `1`): Proof that any wild AI-generated character slots right into POKKING in seconds.
 
 ## Syntax Reference
-Write a short 10-to-20 second Pokking 2D cartoon skit using POKSCRIPT v1.
+Write a short 10-to-20 second POKKING 2D cartoon skit using POKSCRIPT v1.
 Output ONLY the plain POKSCRIPT text block.
 
 Syntax:
@@ -49,11 +49,11 @@ Attach any reachable `.mp3`, `.wav`, or `.ogg` file to a `say` line so the speec
 ```
 
 ## Available Realms & Signature Dropped Tools
-- `skyfall-meadow` (Realm tool drop: Oak Stick, +1 DMG, +8px reach)
-- `copper-canyon` (Realm tool drop: Copper Pipe, +1 DMG, +12px reach)
-- `foggy-pinewoods` (Realm tool drop: Pine Branch, +1 DMG, +14px reach)
-- `amber-ruins` (Realm tool drop: Stone Mace, +2 DMG, +12px reach)
-- `iron-bridge` (Realm tool drop: Iron Crowbar, +2 DMG, +16px reach)
-- `crimson-wastes` (Realm tool drop: Crimson Pike, +2 DMG, +20px reach)
-- `obsidian-gate` (Realm tool drop: Obsidian Halberd, +3 DMG, +20px reach)
-- `the-citadel` (Realm tool drop: Sacred Scepter, +3 DMG, +24px reach)
+- `skyfall-meadow` (Realm tool drop: Oak Stick, +1 DMG, +6px reach)
+- `copper-canyon` (Realm tool drop: Copper Pipe, +1 DMG, +10px reach)
+- `foggy-pinewoods` (Realm tool drop: Pine Branch, +1 DMG, +12px reach)
+- `amber-ruins` (Realm tool drop: Stone Mace, +2 DMG, +10px reach)
+- `iron-bridge` (Realm tool drop: Iron Crowbar, +2 DMG, +14px reach)
+- `crimson-wastes` (Realm tool drop: Crimson Pike, +2 DMG, +16px reach)
+- `obsidian-gate` (Realm tool drop: Obsidian Halberd, +3 DMG, +16px reach)
+- `the-citadel` (Realm tool drop: Royal Sword, +3 DMG, +18px reach)

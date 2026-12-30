@@ -23,11 +23,12 @@ Exact render order in `@goker/game` (`PUPPET_LAYER_ORDER`):
 
 | Layer | Part | Attachment & Reason |
 | --- | --- | --- |
-| 1 (Back) | `legs` | Grounded at world `y = 0`; `parts.legs.pivot` locks onto `sockets.hip`. |
-| 2 | `prop` | Mounted at `sockets.hand` (also renders picked-up realm weapons). |
+| 1 (Back) | `legs` | Grounded at world `y = 0`; `parts.legs.pivot` locks onto `sockets.hip`. Stays planted cleanly on crouch. |
+| 2 | `prop` | Handle-free weapon mounted right at fist knuckles (`sockets.hand` + per-frame arm angle) — BEHIND torso! |
 | 3 | `arm` | **DRAWN BEHIND TORSO!** Represents the far/left poking arm mounted at `sockets.shoulder`, so the foreground pocketed right arm on `torso` never creates a double-right-arm overlap. |
-| 4 | `torso` | Core body root; its foreground shoulder hides the seam of `arm`. |
-| 5 (Front) | `head` | Mounted at `sockets.neck` in front of the collar. (Royal Crown in Campaign v2 draws on top of head.) |
+| 4 | `torso` | Core body root; slides cleanly DOWN (`+22px`) overlapping IN FRONT OF `legs` during crouch! |
+| 5 | `head` | Mounted seamlessly into torso V-collar via `sockets.neck`. |
+| 6 (Front) | `crown` | Frontmost 5-point Royal Crown worn on top of head (reclaimed physically from Citadel Boss!). |
 
 ## 3. Exact Numeric Manifest Properties, Pivots & Sockets
 
@@ -35,25 +36,24 @@ Note the distinction between **JSON property path** (all `sockets.*` live at man
 
 | Part / Socket | JSON Property Path | Coordinate Space | Canonical Value |
 | --- | --- | --- | --- |
-| Head pivot | `parts.head.pivot` | `head` frame (`80x76`) | `{ "x": 40, "y": 66 }` |
+| Head pivot | `parts.head.pivot` | `head` frame (`80x76`) | `{ "x": 34, "y": 59 }` |
 | Torso pivot | `parts.torso.pivot` | `torso` frame (`78x56`) | `{ "x": 39, "y": 28 }` |
-| Legs pivot | `parts.legs.pivot` | `legs` frame (`76x36`) | `{ "x": 38, "y": 6 }` |
-| Arm pivot | `parts.arm.pivot` | `arm` frame (`92x52`) | `{ "x": 14, "y": 28 }` |
-| Prop pivot | `parts.prop.pivot` | `prop` frame (`64x28`) | `{ "x": 10, "y": 14 }` |
-| Neck socket | `sockets.neck` | `torso` frame (`78x56`) | `{ "x": 40, "y": 8 }` |
-| Shoulder socket | `sockets.shoulder` | `torso` frame (`78x56`) | `{ "x": 52, "y": 20 }` |
+| Legs pivot | `parts.legs.pivot` | `legs` frame (`76x36`) | `{ "x": 32, "y": 4 }` |
+| Arm pivot | `parts.arm.pivot` | `arm` frame (`92x52`) | `{ "x": 10, "y": 28 }` |
+| Prop pivot | `parts.prop.pivot` | `prop` frame (`62x28`) | `{ "x": 2, "y": 14 }` |
+| Neck socket | `sockets.neck` | `torso` frame (`78x56`) | `{ "x": 40, "y": 12 }` |
+| Shoulder socket | `sockets.shoulder` | `torso` frame (`78x56`) | `{ "x": 70, "y": 28 }` |
 | Hip socket | `sockets.hip` | `torso` frame (`78x56`) | `{ "x": 38, "y": 46 }` |
-| Hand socket | `sockets.hand` | `arm` frame (`92x52`) | `{ "x": 64, "y": 24 }` |
+| Hand socket | `sockets.hand` | `arm` frame (`92x52`) | `{ "x": 74, "y": 25 }` |
 
-## 4. Hand Socket Semantics (`sockets.hand`)
-- `sockets.hand = { x: 64, y: 24 }` is the single static hand-grip anchor in `arm` frame space used to mount `prop` or picked-up realm weapons.
-- During gameplay, the engine automatically translates any attached weapon by procedural `armThrustX` (`-6px` windup, `+18px` poke extend, `+5px` recoil) and `armLiftY` (`wave` / `cheer`).
-- Therefore, in `arm` frames `0..3` (idle, windup, poke, recoil), keep the fist/grip aligned horizontally near `y = 24..30` (with the pointing finger extending to `x = 84..90` on frame `2:POKE!`, strictly `< 92`). In `5:wave` and `7:cheer`, the arm naturally raises inside the `92x52` frame while weapons are hidden or lifted with `armLiftY`.
+## 4. Handle-Free Hand Socket Semantics (`sockets.hand`)
+- `sockets.hand = { x: 74, y: 25 }` sits right in front of the closed fist knuckles in `arm` frame space.
+- Because weapons mount at the **front of the closed fist** (`prop.pivot = { x: 2, y: 14 }`), **no weapon ever needs a palm handle** — the guard/base starts flush at the knuckles and automatically tracks per-frame fist position and rotation across `idle`, `windup`, `poke`, `wave`, and `cheer`!
 
 ## 5. Physics Collider & Crouch Transform
 - Standing collider: `{ "width": 72, "height": 122 }` (measured upward from feet-center `y = 0`).
-- Pixel proportions (overlapping cleanly at neck and hip joints to total `122px` tall):
-  - Head: ~`64px` visible height (`80x76` cell)
+- Pixel proportions (interlocking seamlessly at neck & hip joints to total `122px` tall):
+  - Head: ~`60px` visible height (`80x76` cell)
   - Torso: ~`46px` visible height (`78x56` cell)
-  - Legs + boots: `30px` hip-to-ground (`76x36` cell)
-- During **Crouch (`S` / `ArrowDown`)**: upper body shifts down by `+18px`, torso leans `+0.14 rad`, legs squash vertically to `0.72x`, and active collider height drops to `56%` so high projectiles pass safely overhead.
+  - Legs + boots: `32px` hip-to-ground (`76x36` cell, boot soles at `y = 35..36`)
+- During **Crouch (`S` / `ArrowDown`)**: `legs` stay planted cleanly while the upper body (`prop + arm + torso + head + crown`) slides straight down by `+22px` overlapping IN FRONT of `legs`, lowering collider height to `50%` so BOTH high projectiles AND horizontal enemy/boss pokes sail safely overhead!

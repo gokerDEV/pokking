@@ -89,6 +89,7 @@ export function PlayView({
     remainingTimeSec: number;
     hp: number;
     maxHp: number;
+    recovering: boolean;
     weaponId?: string;
     crownVisible: boolean;
   }>({
@@ -101,6 +102,7 @@ export function PlayView({
     remainingTimeSec: 40,
     hp: 10,
     maxHp: 10,
+    recovering: false,
     weaponId: undefined,
     crownVisible: false,
   });
@@ -199,6 +201,7 @@ export function PlayView({
         remainingTimeSec: world.remainingTimeSec,
         hp: world.hero.hp,
         maxHp: world.hero.maxHp,
+        recovering: false,
         weaponId: world.hero.weaponId,
         crownVisible: world.hero.crownVisible,
       });
@@ -483,6 +486,7 @@ export function PlayView({
             remainingTimeSec: world.remainingTimeSec,
             hp: world.hero.hp,
             maxHp: world.hero.maxHp,
+            recovering: world.hero.recovering,
             weaponId: world.hero.weaponId,
             crownVisible: world.hero.crownVisible,
           });
@@ -741,7 +745,41 @@ export function PlayView({
               <Clock className="h-3 w-3" />
               {hud.remainingTimeSec.toFixed(1)}s
             </span>
-            <span>HP: {hud.hp}/{hud.maxHp}</span>
+            {/* Clear Visual Hero Health Bar + Retreat-to-Recover Indicator */}
+            <div className="flex items-center gap-2 rounded-full bg-black/55 px-2.5 py-1">
+              <span className="text-[10px] font-bold tracking-wide text-[#fff8eb]/80">
+                HP
+              </span>
+              <div className="h-2.5 w-20 overflow-hidden rounded-full bg-[#fff8eb]/20">
+                <div
+                  className={`h-full transition-all duration-150 ${
+                    hud.recovering
+                      ? "bg-emerald-400"
+                      : hud.hp <= 3
+                        ? "animate-pulse bg-[#ea433e]"
+                        : hud.hp <= 6
+                          ? "bg-amber-400"
+                          : "bg-emerald-400"
+                  }`}
+                  style={{
+                    width: `${Math.round((hud.hp / Math.max(1, hud.maxHp)) * 100)}%`,
+                  }}
+                />
+              </div>
+              <span className="text-[10px] font-bold text-[#fff8eb]">
+                {hud.hp}/{hud.maxHp}
+              </span>
+              {hud.recovering && (
+                <span className="animate-pulse font-mono text-[10px] font-bold text-emerald-300">
+                  +HEAL
+                </span>
+              )}
+              {!hud.recovering && hud.hp <= 3 && hud.phase === "playing" && (
+                <span className="animate-pulse font-mono text-[10px] font-bold text-red-300">
+                  STEP BACK!
+                </span>
+              )}
+            </div>
             <span>EGGS: {hud.eggs}</span>
             <span>FOES: {hud.enemies}</span>
             <span className="font-semibold text-[#fff8eb]">SCORE: {hud.score}</span>
