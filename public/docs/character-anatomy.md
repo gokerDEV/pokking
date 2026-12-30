@@ -23,12 +23,12 @@ Exact render order in `@goker/game` (`PUPPET_LAYER_ORDER`):
 
 | Layer | Part | Attachment & Reason |
 | --- | --- | --- |
-| 1 (Back) | `legs` | Grounded at world `y = 0`; `parts.legs.pivot` locks onto `sockets.hip`. Stays planted cleanly on crouch. |
-| 2 | `prop` | Handle-free weapon mounted right at fist knuckles (`sockets.hand` + per-frame arm angle) — BEHIND torso! |
+| 1 (Back) | `legs` | Grounded at world `y = 0`; smooth 8-frame walk cycle; stays planted on crouch (NO ground shadow). |
+| 2 | `prop` | Handle-free weapon mounted right at fist knuckles (`sockets.hand` + per-frame arm angle) — BEHIND arm & torso! |
 | 3 | `arm` | **DRAWN BEHIND TORSO!** Represents the far/left poking arm mounted at `sockets.shoulder`, so the foreground pocketed right arm on `torso` never creates a double-right-arm overlap. |
-| 4 | `torso` | Core body root; slides cleanly DOWN (`+22px`) overlapping IN FRONT OF `legs` during crouch! |
-| 5 | `head` | Mounted seamlessly into torso V-collar via `sockets.neck`. |
-| 6 (Front) | `crown` | Frontmost 5-point Royal Crown worn on top of head (reclaimed physically from Citadel Boss!). |
+| 4 | `head` | **DRAWN BEHIND TORSO!** Mounted to `sockets.neck` so the foreground jacket V-collar sits cleanly in front of the chin with zero gap. |
+| 5 | `torso` | Core body root sitting IN FRONT OF legs, arm, and head; slides cleanly DOWN (`+20px`) overlapping IN FRONT OF `legs` during crouch! |
+| 6 (Front) | `crown` | Frontmost 5-point Royal Crown worn slightly tilted (`-3.5 deg`) right above the pompadour (reclaimed physically from Citadel Boss!). |
 
 ## 3. Exact Numeric Manifest Properties, Pivots & Sockets
 
@@ -39,15 +39,15 @@ Note the distinction between **JSON property path** (all `sockets.*` live at man
 | Head pivot | `parts.head.pivot` | `head` frame (`80x76`) | `{ "x": 34, "y": 59 }` |
 | Torso pivot | `parts.torso.pivot` | `torso` frame (`78x56`) | `{ "x": 39, "y": 28 }` |
 | Legs pivot | `parts.legs.pivot` | `legs` frame (`76x36`) | `{ "x": 32, "y": 4 }` |
-| Arm pivot | `parts.arm.pivot` | `arm` frame (`92x52`) | `{ "x": 10, "y": 28 }` |
-| Prop pivot | `parts.prop.pivot` | `prop` frame (`62x28`) | `{ "x": 2, "y": 14 }` |
+| Arm pivot | `parts.arm.pivot` | `arm` frame (`92x52`) | `{ "x": 12, "y": 28 }` |
+| Prop pivot | `parts.prop.pivot` | `prop` frame (`64x28`) | `{ "x": 2, "y": 14 }` |
 | Neck socket | `sockets.neck` | `torso` frame (`78x56`) | `{ "x": 40, "y": 13.5 }` |
-| Shoulder socket | `sockets.shoulder` | `torso` frame (`78x56`) | `{ "x": 70, "y": 28 }` |
+| Shoulder socket | `sockets.shoulder` | `torso` frame (`78x56`) | `{ "x": 64, "y": 28 }` |
 | Hip socket | `sockets.hip` | `torso` frame (`78x56`) | `{ "x": 38, "y": 46 }` |
-| Hand socket | `sockets.hand` | `arm` frame (`92x52`) | `{ "x": 74, "y": 25 }` |
+| Hand socket | `sockets.hand` | `arm` frame (`92x52`) | `{ "x": 60, "y": 27 }` |
 
 ## 4. Handle-Free Hand Socket Semantics (`sockets.hand`)
-- `sockets.hand = { x: 74, y: 25 }` sits right in front of the closed fist knuckles in `arm` frame space.
+- `sockets.hand = { x: 60, y: 27 }` sits right in front of the closed fist knuckles in `arm` frame space.
 - Because weapons mount at the **front of the closed fist** (`prop.pivot = { x: 2, y: 14 }`), **no weapon ever needs a palm handle** — the guard/base starts flush at the knuckles and automatically tracks per-frame fist position and rotation across `idle`, `windup`, `poke`, `wave`, and `cheer`!
 
 ## 5. Physics Collider & Crouch Transform
@@ -56,4 +56,4 @@ Note the distinction between **JSON property path** (all `sockets.*` live at man
   - Head: ~`60px` visible height (`80x76` cell)
   - Torso: ~`46px` visible height (`78x56` cell)
   - Legs + boots: `32px` hip-to-ground (`76x36` cell, boot soles at `y = 35..36`)
-- During **Crouch (`S` / `ArrowDown`)**: `legs` stay planted cleanly while the upper body (`prop + arm + torso + head + crown`) slides straight down by `+22px` overlapping IN FRONT of `legs`, lowering collider height to `50%` so BOTH high projectiles AND horizontal enemy/boss pokes sail safely overhead!
+- During **Crouch (`S` / `ArrowDown`)**: `legs` stay planted cleanly while the upper body (`prop + arm + head + torso + crown`) slides straight down by `+20px` overlapping IN FRONT of `legs`, lowering collider height to `50%` so BOTH high projectiles AND horizontal enemy/boss pokes sail safely overhead!

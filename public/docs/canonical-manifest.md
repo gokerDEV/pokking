@@ -24,7 +24,7 @@ Downloadable Pack (.pok.zip): https://pokking.com/packs/king_classic/king_classi
   "id": "king_classic",
   "name": "Classic POKKING",
   "author": "goker",
-  "description": "The original geometric cutout King faithfully built from goker's vector artwork with 8-frame expressions and handle-free sword mount.",
+  "description": "The original geometric cutout King using goker's exact 8-frame head, arm, torso, legs & crown artwork.",
   "scale": 1,
   "collider": {
     "width": 72,
@@ -37,7 +37,7 @@ Downloadable Pack (.pok.zip): https://pokking.com/packs/king_classic/king_classi
       "y": 13.5
     },
     "shoulder": {
-      "x": 70,
+      "x": 64,
       "y": 28
     },
     "hip": {
@@ -45,8 +45,8 @@ Downloadable Pack (.pok.zip): https://pokking.com/packs/king_classic/king_classi
       "y": 46
     },
     "hand": {
-      "x": 74,
-      "y": 25
+      "x": 60,
+      "y": 27
     }
   },
   "parts": {
@@ -86,14 +86,14 @@ Downloadable Pack (.pok.zip): https://pokking.com/packs/king_classic/king_classi
       "frameWidth": 92,
       "frameHeight": 52,
       "pivot": {
-        "x": 10,
+        "x": 12,
         "y": 28
       }
     },
     "prop": {
       "src": "sheets/prop.svg",
       "frames": 1,
-      "frameWidth": 62,
+      "frameWidth": 64,
       "frameHeight": 28,
       "pivot": {
         "x": 2,

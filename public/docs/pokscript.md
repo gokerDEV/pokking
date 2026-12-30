@@ -9,7 +9,7 @@ Specification version: 1.0 | Revision: 2026-12-31
 | `9:16` (Vertical Shorts/Reels) | `720 x 1280` | `960` | `100 .. 620` | `186 px/sec` (`6.2 px/tick @ 30fps`) |
 
 ## Built-in Roster Character IDs
-- `king_classic` (Classic POKKING, scale `1`): The original geometric cutout King faithfully built from goker's vector artwork with 8-frame expressions and handle-free sword mount.
+- `king_classic` (Classic POKKING, scale `1`): The original geometric cutout King using goker's exact 8-frame head, arm, torso, legs & crown artwork.
 - `shadow_raider` (Shadow Raider, scale `1`): Rival realm patrol puppet built on the exact same seamless Bauhaus rig.
 - `citadel_boss` (Citadel Warden, scale `1.28`): Armored Citadel boss (1.28x scale) wearing the stolen Royal Crown.
 - `princess_nova` (Princess Nova, scale `1`): Playable heroine and Campaign v2 rescue target.

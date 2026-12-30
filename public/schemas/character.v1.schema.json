@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://pokking.com/schemas/character.v1.schema.json",
   "title": "POKKING Character Manifest (v1)",
-  "description": "Canonical character manifest used by @goker/game and POKKING. Works both as a standalone .pok.json (with inline data:image/* URIs) and as character.json inside a .pok.zip archive (with relative sheets/*.svg or sheets/*.png paths). Canonical Z-order back-to-front: legs -> prop -> arm -> torso -> head -> crown.",
+  "description": "Canonical character manifest used by @goker/game and POKKING. Works both as a standalone .pok.json (with inline data:image/* URIs) and as character.json inside a .pok.zip archive (with relative sheets/*.svg or sheets/*.png paths). Canonical Z-order back-to-front: legs -> prop -> arm -> head -> torso -> crown.",
   "type": "object",
   "required": [
     "schemaVersion",
@@ -95,7 +95,7 @@
           "y": 13.5
         },
         "shoulder": {
-          "x": 70,
+          "x": 64,
           "y": 28
         },
         "hip": {
@@ -103,8 +103,8 @@
           "y": 46
         },
         "hand": {
-          "x": 74,
-          "y": 25
+          "x": 60,
+          "y": 27
         }
       },
       "description": "Attachment coordinates. neck, shoulder, and hip are in TORSO single-frame coordinates (top-left 0,0). hand is in ARM single-frame coordinates (top-left 0,0).",
@@ -150,7 +150,7 @@
             }
           },
           "default": {
-            "x": 70,
+            "x": 64,
             "y": 28
           },
           "description": "Torso-local anchor where arm.pivot attaches (arm renders BEHIND torso)."
@@ -196,8 +196,8 @@
             }
           },
           "default": {
-            "x": 74,
-            "y": 25
+            "x": 60,
+            "y": 27
           },
           "description": "Arm-local anchor where prop.pivot (or picked-up realm weapon) attaches."
         }
@@ -556,7 +556,7 @@
                 }
               },
               "default": {
-                "x": 10,
+                "x": 12,
                 "y": 28
               },
               "description": "Anchor pivot inside a single frame (top-left origin) that locks onto the parent socket."
@@ -619,7 +619,7 @@
               "type": "number",
               "minimum": 8,
               "maximum": 512,
-              "default": 62,
+              "default": 64,
               "description": "Logical width of a single frame cell in puppet design pixels."
             },
             "frameHeight": {

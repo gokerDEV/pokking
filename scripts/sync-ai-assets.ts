@@ -235,12 +235,12 @@ Exact render order in \`@goker/game\` (\`PUPPET_LAYER_ORDER\`):
 
 | Layer | Part | Attachment & Reason |
 | --- | --- | --- |
-| 1 (Back) | \`legs\` | Grounded at world \`y = 0\`; \`parts.legs.pivot\` locks onto \`sockets.hip\`. Stays planted cleanly on crouch. |
-| 2 | \`prop\` | Handle-free weapon mounted right at fist knuckles (\`sockets.hand\` + per-frame arm angle) — BEHIND torso! |
+| 1 (Back) | \`legs\` | Grounded at world \`y = 0\`; smooth 8-frame walk cycle; stays planted on crouch (NO ground shadow). |
+| 2 | \`prop\` | Handle-free weapon mounted right at fist knuckles (\`sockets.hand\` + per-frame arm angle) — BEHIND arm & torso! |
 | 3 | \`arm\` | **DRAWN BEHIND TORSO!** Represents the far/left poking arm mounted at \`sockets.shoulder\`, so the foreground pocketed right arm on \`torso\` never creates a double-right-arm overlap. |
-| 4 | \`torso\` | Core body root; slides cleanly DOWN (\`+22px\`) overlapping IN FRONT OF \`legs\` during crouch! |
-| 5 | \`head\` | Mounted seamlessly into torso V-collar via \`sockets.neck\`. |
-| 6 (Front) | \`crown\` | Frontmost 5-point Royal Crown worn on top of head (reclaimed physically from Citadel Boss!). |
+| 4 | \`head\` | **DRAWN BEHIND TORSO!** Mounted to \`sockets.neck\` so the foreground jacket V-collar sits cleanly in front of the chin with zero gap. |
+| 5 | \`torso\` | Core body root sitting IN FRONT OF legs, arm, and head; slides cleanly DOWN (\`+20px\`) overlapping IN FRONT OF \`legs\` during crouch! |
+| 6 (Front) | \`crown\` | Frontmost 5-point Royal Crown worn slightly tilted (\`-3.5 deg\`) right above the pompadour (reclaimed physically from Citadel Boss!). |
 
 ## 3. Exact Numeric Manifest Properties, Pivots & Sockets
 
@@ -251,15 +251,15 @@ Note the distinction between **JSON property path** (all \`sockets.*\` live at m
 | Head pivot | \`parts.head.pivot\` | \`head\` frame (\`80x76\`) | \`{ "x": 34, "y": 59 }\` |
 | Torso pivot | \`parts.torso.pivot\` | \`torso\` frame (\`78x56\`) | \`{ "x": 39, "y": 28 }\` |
 | Legs pivot | \`parts.legs.pivot\` | \`legs\` frame (\`76x36\`) | \`{ "x": 32, "y": 4 }\` |
-| Arm pivot | \`parts.arm.pivot\` | \`arm\` frame (\`92x52\`) | \`{ "x": 10, "y": 28 }\` |
-| Prop pivot | \`parts.prop.pivot\` | \`prop\` frame (\`62x28\`) | \`{ "x": 2, "y": 14 }\` |
+| Arm pivot | \`parts.arm.pivot\` | \`arm\` frame (\`92x52\`) | \`{ "x": 12, "y": 28 }\` |
+| Prop pivot | \`parts.prop.pivot\` | \`prop\` frame (\`64x28\`) | \`{ "x": 2, "y": 14 }\` |
 | Neck socket | \`sockets.neck\` | \`torso\` frame (\`78x56\`) | \`{ "x": 40, "y": 13.5 }\` |
-| Shoulder socket | \`sockets.shoulder\` | \`torso\` frame (\`78x56\`) | \`{ "x": 70, "y": 28 }\` |
+| Shoulder socket | \`sockets.shoulder\` | \`torso\` frame (\`78x56\`) | \`{ "x": 64, "y": 28 }\` |
 | Hip socket | \`sockets.hip\` | \`torso\` frame (\`78x56\`) | \`{ "x": 38, "y": 46 }\` |
-| Hand socket | \`sockets.hand\` | \`arm\` frame (\`92x52\`) | \`{ "x": 74, "y": 25 }\` |
+| Hand socket | \`sockets.hand\` | \`arm\` frame (\`92x52\`) | \`{ "x": 60, "y": 27 }\` |
 
 ## 4. Handle-Free Hand Socket Semantics (\`sockets.hand\`)
-- \`sockets.hand = { x: 74, y: 25 }\` sits right in front of the closed fist knuckles in \`arm\` frame space.
+- \`sockets.hand = { x: 60, y: 27 }\` sits right in front of the closed fist knuckles in \`arm\` frame space.
 - Because weapons mount at the **front of the closed fist** (\`prop.pivot = { x: 2, y: 14 }\`), **no weapon ever needs a palm handle** — the guard/base starts flush at the knuckles and automatically tracks per-frame fist position and rotation across \`idle\`, \`windup\`, \`poke\`, \`wave\`, and \`cheer\`!
 
 ## 5. Physics Collider & Crouch Transform
@@ -268,7 +268,7 @@ Note the distinction between **JSON property path** (all \`sockets.*\` live at m
   - Head: ~\`60px\` visible height (\`80x76\` cell)
   - Torso: ~\`46px\` visible height (\`78x56\` cell)
   - Legs + boots: \`32px\` hip-to-ground (\`76x36\` cell, boot soles at \`y = 35..36\`)
-- During **Crouch (\`S\` / \`ArrowDown\`)**: \`legs\` stay planted cleanly while the upper body (\`prop + arm + torso + head + crown\`) slides straight down by \`+22px\` overlapping IN FRONT of \`legs\`, lowering collider height to \`50%\` so BOTH high projectiles AND horizontal enemy/boss pokes sail safely overhead!
+- During **Crouch (\`S\` / \`ArrowDown\`)**: \`legs\` stay planted cleanly while the upper body (\`prop + arm + head + torso + crown\`) slides straight down by \`+20px\` overlapping IN FRONT of \`legs\`, lowering collider height to \`50%\` so BOTH high projectiles AND horizontal enemy/boss pokes sail safely overhead!
 `;
 
 const docSpriteSheets = `# POKKING Sprite Sheet Specification (v${SPEC_VERSION})
@@ -414,9 +414,9 @@ Follow this exact procedure whenever a user asks you to create a new POKKING cha
 4. **Generate all required modular sprite sheets** (\`head\`, \`torso\`, \`legs\`, \`arm\`, optional \`prop\`):
    - **Preferred (SVG Path):** Generate deterministic SVGs with \`xmlns="http://www.w3.org/2000/svg"\` and exact \`viewBox="0 0 W H"\` (\`640x76\`, \`624x56\`, \`608x36\`, \`736x52\`, \`64x28\`), transparent background, 8 equal horizontal cells using \`<g transform="translate(i * frameWidth, 0)">\`.
    - **Alternative (PNG Path):** Render transparent alpha PNGs whose aspect ratio matches \`(frameWidth * frames) : frameHeight\` (1x or 2x Retina) with zero gridlines, text, or drop shadows.
-5. **Preserve anchors, ground line, and Z-order:** Lock root-level \`sockets.neck (40,8)\`, \`sockets.shoulder (52,20)\`, \`sockets.hip (38,46)\`, \`sockets.hand (64,24)\`; keep boot soles along \`y = 32..36\` in \`legs\`; design \`arm\` to sit BEHIND \`torso\`.
+5. **Preserve anchors, ground line, and Z-order:** Lock root-level \`sockets.neck (40,13.5)\`, \`sockets.shoulder (64,28)\`, \`sockets.hip (38,46)\`, \`sockets.hand (60,27)\`; keep boot soles along \`y = 32..36\` in \`legs\`; design \`arm\` and \`head\` to sit BEHIND \`torso\`.
 6. **Create a schema-compliant \`character.json\`** matching ${BASE_URL}/schemas/character.v1.schema.json.
-7. **Render an assembled preview** (\`preview.svg\` / \`preview.png\`) using Z-order \`legs -> prop -> arm -> torso -> head\` and verify joints align cleanly.
+7. **Render an assembled preview** (\`preview.svg\` / \`preview.png\`) using Z-order \`legs -> prop -> arm -> head -> torso -> crown\` and verify joints align cleanly.
 8. **Run Stage 1 + Stage 2 validation** (schema check, pivots & sockets within frame bounds, every asset path present, no cell bleed).
 9. **Package the character as \`<id>.pok.zip\`** with \`character.json\` at the ZIP root alongside \`sheets/*\` and \`preview.svg\`.
 10. **Return the downloadable \`.pok.zip\` archive** (or fallback self-contained \`.pok.json\`) to the user.
@@ -478,20 +478,20 @@ Give this URL and any character concept to ChatGPT, Gemini, or Claude to generat
 
 ## Self-Sufficient Quick Technical Summary (Works Even Without Following Sub-Links)
 
-- **Z-Order (Back to Front):** \`${PUPPET_LAYER_ORDER.join(" -> ")}\` (**\`arm\` renders BEHIND \`torso\`** so the foreground pocketed arm on \`torso\` never overlaps into two right arms).
+- **Z-Order (Back to Front):** \`${PUPPET_LAYER_ORDER.join(" -> ")}\` (**\`arm\` and \`head\` render BEHIND \`torso\`** so the foreground jacket V-collar sits cleanly in front of the chin and the pocketed arm never overlaps into two right arms; NO ground shadow).
 - **Orientation & Mirroring:** Draw ALL frames facing **RIGHT (\`+X\`)** on a **transparent background**; engine mirrors left with \`ctx.scale(-1, 1)\` around feet-center \`(0, 0)\`.
-- **Exact Ground Line:** In \`legs\` (\`76x36\`, \`pivot.y = 6\`), bottom edge \`y = 36\` sits directly on world ground \`y = 0\`. Draw standing boot soles along \`y = 32..35\`.
+- **Exact Ground Line:** In \`legs\` (\`76x36\`, \`pivot.y = 4\`), bottom edge \`y = 36\` sits directly on world ground \`y = 0\`. Draw standing boot soles along \`y = 32..35\`.
 - **Root-Level \`sockets\` (local frame pixels, top-left \`0,0\`):**
   - \`sockets.neck = { x: 40, y: 13.5 }\` (in \`torso\` frame)
-  - \`sockets.shoulder = { x: 70, y: 28 }\` (in \`torso\` frame)
+  - \`sockets.shoulder = { x: 64, y: 28 }\` (in \`torso\` frame)
   - \`sockets.hip = { x: 38, y: 46 }\` (in \`torso\` frame; upper body rotates around hip & slides down over legs on crouch!)
-  - \`sockets.hand = { x: 74, y: 25 }\` (in \`arm\` frame; handle-free weapons mount right at knuckles and track arm angle!)
+  - \`sockets.hand = { x: 60, y: 27 }\` (in \`arm\` frame; handle-free weapons mount right at knuckles and track arm angle!)
 - **Part Dimensions, Allowed \`frames\`, and Pivots (1x logical px; 2x Retina PNGs scale automatically if aspect ratio matches):**
   - \`head\`: \`80x76\`, \`frames: 1|8\` (\`640x76\`), \`pivot: { x: 34, y: 59 }\` | \`0:idle, 1:blink, 2:talk1, 3:talk2, 4:grin, 5:shock, 6:angry, 7:dizzy\`
   - \`torso\`: \`78x56\`, \`frames: 1|8\` (\`624x56\`), \`pivot: { x: 39, y: 28 }\` | \`0:idle, 1:walk1, 2:walk2, 3:walk3, 4:walk4, 5:walk5, 6:walk6, 7:hurt\`
   - \`legs\`: \`76x36\`, \`frames: 1|8\` (\`608x36\`), \`pivot: { x: 32, y: 4 }\` | \`0:idle, 1:walk1, 2:walk2, 3:walk3, 4:walk4, 5:walk5, 6:walk6, 7:jump\`
-  - \`arm\`: \`92x52\`, \`frames: 1|8\` (\`736x52\`), \`pivot: { x: 10, y: 28 }\` | \`0:idle, 1:windup, 2:POKE!, 3:recoil, 4:point, 5:wave, 6:hurt, 7:cheer\`
-  - \`prop\` (optional): \`62x28\`, \`frames: 1\` (const), \`pivot: { x: 2, y: 14 }\` | \`0:prop\` (handle-free knuckle mount!)
+  - \`arm\`: \`92x52\`, \`frames: 1|8\` (\`736x52\`), \`pivot: { x: 12, y: 28 }\` | \`0:idle, 1:windup, 2:POKE!, 3:recoil, 4:point, 5:wave, 6:hurt, 7:cheer\`
+  - \`prop\` (optional): \`64x28\`, \`frames: 1\` (const), \`pivot: { x: 2, y: 14 }\` | \`0:prop\` (handle-free knuckle mount!)
 - **SVG Art Rules (Primary Format):** \`<svg xmlns="http://www.w3.org/2000/svg" width="W" height="H" viewBox="0 0 W H">\`, flat Bauhaus polygons with an outer warm-cream sticker border (\`#fff8eb\`, ~\`2.6px\` outer stroke drawn strictly behind fills), NO gradients, NO shadows, NO cell bleed across \`i * frameWidth\`.
 
 ### Minimal Valid \`character.json\` (place at ZIP root alongside \`sheets/\`)
@@ -503,12 +503,12 @@ Give this URL and any character concept to ChatGPT, Gemini, or Claude to generat
   "scale": 1,
   "collider": { "width": 72, "height": 122 },
   "pokeReach": 56,
-  "sockets": { "neck": { "x": 40, "y": 13.5 }, "shoulder": { "x": 70, "y": 28 }, "hip": { "x": 38, "y": 46 }, "hand": { "x": 74, "y": 25 } },
+  "sockets": { "neck": { "x": 40, "y": 13.5 }, "shoulder": { "x": 64, "y": 28 }, "hip": { "x": 38, "y": 46 }, "hand": { "x": 60, "y": 27 } },
   "parts": {
     "head":  { "src": "sheets/head.svg",  "frames": 8, "frameWidth": 80, "frameHeight": 76, "pivot": { "x": 34, "y": 59 } },
     "torso": { "src": "sheets/torso.svg", "frames": 8, "frameWidth": 78, "frameHeight": 56, "pivot": { "x": 39, "y": 28 } },
     "legs":  { "src": "sheets/legs.svg",  "frames": 8, "frameWidth": 76, "frameHeight": 36, "pivot": { "x": 32, "y": 4 } },
-    "arm":   { "src": "sheets/arm.svg",   "frames": 8, "frameWidth": 92, "frameHeight": 52, "pivot": { "x": 10, "y": 28 } }
+    "arm":   { "src": "sheets/arm.svg",   "frames": 8, "frameWidth": 92, "frameHeight": 52, "pivot": { "x": 12, "y": 28 } }
   }
 }
 \`\`\`

@@ -28,9 +28,9 @@ Follow this exact procedure whenever a user asks you to create a new POKKING cha
 4. **Generate all required modular sprite sheets** (`head`, `torso`, `legs`, `arm`, optional `prop`):
    - **Preferred (SVG Path):** Generate deterministic SVGs with `xmlns="http://www.w3.org/2000/svg"` and exact `viewBox="0 0 W H"` (`640x76`, `624x56`, `608x36`, `736x52`, `64x28`), transparent background, 8 equal horizontal cells using `<g transform="translate(i * frameWidth, 0)">`.
    - **Alternative (PNG Path):** Render transparent alpha PNGs whose aspect ratio matches `(frameWidth * frames) : frameHeight` (1x or 2x Retina) with zero gridlines, text, or drop shadows.
-5. **Preserve anchors, ground line, and Z-order:** Lock root-level `sockets.neck (40,8)`, `sockets.shoulder (52,20)`, `sockets.hip (38,46)`, `sockets.hand (64,24)`; keep boot soles along `y = 32..36` in `legs`; design `arm` to sit BEHIND `torso`.
+5. **Preserve anchors, ground line, and Z-order:** Lock root-level `sockets.neck (40,13.5)`, `sockets.shoulder (64,28)`, `sockets.hip (38,46)`, `sockets.hand (60,27)`; keep boot soles along `y = 32..36` in `legs`; design `arm` and `head` to sit BEHIND `torso`.
 6. **Create a schema-compliant `character.json`** matching https://pokking.com/schemas/character.v1.schema.json.
-7. **Render an assembled preview** (`preview.svg` / `preview.png`) using Z-order `legs -> prop -> arm -> torso -> head` and verify joints align cleanly.
+7. **Render an assembled preview** (`preview.svg` / `preview.png`) using Z-order `legs -> prop -> arm -> head -> torso -> crown` and verify joints align cleanly.
 8. **Run Stage 1 + Stage 2 validation** (schema check, pivots & sockets within frame bounds, every asset path present, no cell bleed).
 9. **Package the character as `<id>.pok.zip`** with `character.json` at the ZIP root alongside `sheets/*` and `preview.svg`.
 10. **Return the downloadable `.pok.zip` archive** (or fallback self-contained `.pok.json`) to the user.
@@ -63,12 +63,12 @@ Exact render order in `@goker/game` (`PUPPET_LAYER_ORDER`):
 
 | Layer | Part | Attachment & Reason |
 | --- | --- | --- |
-| 1 (Back) | `legs` | Grounded at world `y = 0`; `parts.legs.pivot` locks onto `sockets.hip`. Stays planted cleanly on crouch. |
-| 2 | `prop` | Handle-free weapon mounted right at fist knuckles (`sockets.hand` + per-frame arm angle) — BEHIND torso! |
+| 1 (Back) | `legs` | Grounded at world `y = 0`; smooth 8-frame walk cycle; stays planted on crouch (NO ground shadow). |
+| 2 | `prop` | Handle-free weapon mounted right at fist knuckles (`sockets.hand` + per-frame arm angle) — BEHIND arm & torso! |
 | 3 | `arm` | **DRAWN BEHIND TORSO!** Represents the far/left poking arm mounted at `sockets.shoulder`, so the foreground pocketed right arm on `torso` never creates a double-right-arm overlap. |
-| 4 | `torso` | Core body root; slides cleanly DOWN (`+22px`) overlapping IN FRONT OF `legs` during crouch! |
-| 5 | `head` | Mounted seamlessly into torso V-collar via `sockets.neck`. |
-| 6 (Front) | `crown` | Frontmost 5-point Royal Crown worn on top of head (reclaimed physically from Citadel Boss!). |
+| 4 | `head` | **DRAWN BEHIND TORSO!** Mounted to `sockets.neck` so the foreground jacket V-collar sits cleanly in front of the chin with zero gap. |
+| 5 | `torso` | Core body root sitting IN FRONT OF legs, arm, and head; slides cleanly DOWN (`+20px`) overlapping IN FRONT OF `legs` during crouch! |
+| 6 (Front) | `crown` | Frontmost 5-point Royal Crown worn slightly tilted (`-3.5 deg`) right above the pompadour (reclaimed physically from Citadel Boss!). |
 
 ## 3. Exact Numeric Manifest Properties, Pivots & Sockets
 
@@ -79,15 +79,15 @@ Note the distinction between **JSON property path** (all `sockets.*` live at man
 | Head pivot | `parts.head.pivot` | `head` frame (`80x76`) | `{ "x": 34, "y": 59 }` |
 | Torso pivot | `parts.torso.pivot` | `torso` frame (`78x56`) | `{ "x": 39, "y": 28 }` |
 | Legs pivot | `parts.legs.pivot` | `legs` frame (`76x36`) | `{ "x": 32, "y": 4 }` |
-| Arm pivot | `parts.arm.pivot` | `arm` frame (`92x52`) | `{ "x": 10, "y": 28 }` |
-| Prop pivot | `parts.prop.pivot` | `prop` frame (`62x28`) | `{ "x": 2, "y": 14 }` |
+| Arm pivot | `parts.arm.pivot` | `arm` frame (`92x52`) | `{ "x": 12, "y": 28 }` |
+| Prop pivot | `parts.prop.pivot` | `prop` frame (`64x28`) | `{ "x": 2, "y": 14 }` |
 | Neck socket | `sockets.neck` | `torso` frame (`78x56`) | `{ "x": 40, "y": 13.5 }` |
-| Shoulder socket | `sockets.shoulder` | `torso` frame (`78x56`) | `{ "x": 70, "y": 28 }` |
+| Shoulder socket | `sockets.shoulder` | `torso` frame (`78x56`) | `{ "x": 64, "y": 28 }` |
 | Hip socket | `sockets.hip` | `torso` frame (`78x56`) | `{ "x": 38, "y": 46 }` |
-| Hand socket | `sockets.hand` | `arm` frame (`92x52`) | `{ "x": 74, "y": 25 }` |
+| Hand socket | `sockets.hand` | `arm` frame (`92x52`) | `{ "x": 60, "y": 27 }` |
 
 ## 4. Handle-Free Hand Socket Semantics (`sockets.hand`)
-- `sockets.hand = { x: 74, y: 25 }` sits right in front of the closed fist knuckles in `arm` frame space.
+- `sockets.hand = { x: 60, y: 27 }` sits right in front of the closed fist knuckles in `arm` frame space.
 - Because weapons mount at the **front of the closed fist** (`prop.pivot = { x: 2, y: 14 }`), **no weapon ever needs a palm handle** — the guard/base starts flush at the knuckles and automatically tracks per-frame fist position and rotation across `idle`, `windup`, `poke`, `wave`, and `cheer`!
 
 ## 5. Physics Collider & Crouch Transform
@@ -96,7 +96,7 @@ Note the distinction between **JSON property path** (all `sockets.*` live at man
   - Head: ~`60px` visible height (`80x76` cell)
   - Torso: ~`46px` visible height (`78x56` cell)
   - Legs + boots: `32px` hip-to-ground (`76x36` cell, boot soles at `y = 35..36`)
-- During **Crouch (`S` / `ArrowDown`)**: `legs` stay planted cleanly while the upper body (`prop + arm + torso + head + crown`) slides straight down by `+22px` overlapping IN FRONT of `legs`, lowering collider height to `50%` so BOTH high projectiles AND horizontal enemy/boss pokes sail safely overhead!
+- During **Crouch (`S` / `ArrowDown`)**: `legs` stay planted cleanly while the upper body (`prop + arm + head + torso + crown`) slides straight down by `+20px` overlapping IN FRONT of `legs`, lowering collider height to `50%` so BOTH high projectiles AND horizontal enemy/boss pokes sail safely overhead!
 
 
 ---
@@ -144,7 +144,7 @@ Canonical SVG & PNG Reference Sheets:
 
 ### Example B: 8-Frame Horizontal Strip `sheets/legs.svg` (`608 x 36`, boots grounded at `y = 32`)
 ```xml
-<svg xmlns="http://www.w3.org/2000/svg" width="608" height="36" viewBox="0 0 608 36"><g transform="translate(0,0)"><g stroke="#fff8eb" stroke-width="5.2" stroke-linejoin="round" stroke-linecap="round"> <polygon points="10,4 66,4 66,24 64,25 52,22 44,15 30,24 7,21 6,13" fill="#fff8eb"/> <polygon points="6,24 31,28 31,33 6,33" fill="#fff8eb"/> <polygon points="50,25 70,30 70,33 50,33" fill="#fff8eb"/> </g><g> <polygon points="10,4 66,4 66,24 64,25 52,22 44,15 30,24 7,21 6,13" fill="#BE1E2D"/> <polygon points="6,24 31,28 31,33 6,33" fill="#111113"/> <polygon points="50,25 70,30 70,33 50,33" fill="#111113"/> </g></g><g transform="translate(76,0)"><g stroke="#fff8eb" stroke-width="5.2" stroke-linejoin="round" stroke-linecap="round"> <polygon points="10,4 66,4 66,24 67,22 55,19 44,15 28,24 5,21 6,13" fill="#fff8eb"/> <polygon points="4,24 29,28 29,33 4,33" fill="#fff8eb"/> <polygon points="53,22 73,27 73,30 53,30" fill="#fff8eb"/> </g><g> <polygon points="10,4 66,4 66,24 67,22 55,19 44,15 28,24 5,21 6,13" fill="#BE1E2D"/> <polygon points="4,24 29,28 29,33 4,33" fill="#111113"/> <polygon points="53,22 73,27 73,30 53,30" fill="#111113"/> </g></g><g transform="translate(152,0)"><g stroke="#fff8eb" stroke-width="5.2" stroke-linejoin="round" stroke-linecap="round"> <polygon points="10,4 66,4 66,24 60,25 48,22 44,15 38,20 15,17 6,13" fill="#fff8eb"/> <polygon points="14,20 39,24 39,29 14,29" fill="#fff8eb"/> <polygon points="46,25 66,30 66,33 46,33" fill="#fff8eb"/> </g><g> <polygon points="10,4 66,4 66,24 60,25 48,22 44,15 38,20 15,17 6,13" fill="#BE1E2D"/> <polygon points="14,20 39,24 39,29 14,29" fill="#111113"/> <polygon points="46,25 66,30 66,33 46,33" fill="#111113"/> </g></g><g transform="translate(228,0)"><g stroke="#fff8eb" stroke-width="5.2" stroke-linejoin="round" stroke-linecap="round"> <polygon points="10,4 66,4 66,24 50,20 38,17 44,15 50,24 27,21 6,13" fill="#fff8eb"/> <polygon points="26,24 51,28 51,33 26,33" fill="#fff8eb"/> <polygon points="36,20 56,25 56,28 36,28" fill="#fff8eb"/> </g><g> <polygon points="10,4 66,4 66,24 50,20 38,17 44,15 50,24 27,21 6,13" fill="#BE1E2D"/> <polygon points="26,24 51,28 51,33 26,33" fill="#111113"/> <polygon points="36,20 56,25 56,28 36,28" fill="#111113"/> </g></g><g transform="translate(304,0)"><g stroke="#fff8eb" stroke-width="5.2" stroke-linejoin="round" stroke-linecap="round"> <polygon points="10,4 66,4 66,24 22,22 10,19 44,15 72,24 49,21 6,13" fill="#fff8eb"/> <polygon points="48,24 73,28 73,33 48,33" fill="#fff8eb"/> <polygon points="8,22 28,27 28,30 8,30" fill="#fff8eb"/> </g><g> <polygon points="10,4 66,4 66,24 22,22 10,19 44,15 72,24 49,21 6,13" fill="#BE1E2D"/> <polygon points="48,24 73,28 73,33 48,33" fill="#111113"/> <polygon points="8,22 28,27 28,30 8,30" fill="#111113"/> </g></g><g transform="translate(380,0)"><g stroke="#fff8eb" stroke-width="5.2" stroke-linejoin="round" stroke-linecap="round"> <polygon points="10,4 66,4 66,24 19,25 7,22 44,15 76,22 53,19 6,13" fill="#fff8eb"/> <polygon points="52,22 77,26 77,31 52,31" fill="#fff8eb"/> <polygon points="5,25 25,30 25,33 5,33" fill="#fff8eb"/> </g><g> <polygon points="10,4 66,4 66,24 19,25 7,22 44,15 76,22 53,19 6,13" fill="#BE1E2D"/> <polygon points="52,22 77,26 77,31 52,31" fill="#111113"/> <polygon points="5,25 25,30 25,33 5,33" fill="#111113"/> </g></g><g transform="translate(456,0)"><g stroke="#fff8eb" stroke-width="5.2" stroke-linejoin="round" stroke-linecap="round"> <polygon points="10,4 66,4 66,24 34,25 22,22 44,15 60,20 37,17 6,13" fill="#fff8eb"/> <polygon points="36,20 61,24 61,29 36,29" fill="#fff8eb"/> <polygon points="20,25 40,30 40,33 20,33" fill="#fff8eb"/> </g><g> <polygon points="10,4 66,4 66,24 34,25 22,22 44,15 60,20 37,17 6,13" fill="#BE1E2D"/> <polygon points="36,20 61,24 61,29 36,29" fill="#111113"/> <polygon points="20,25 40,30 40,33 20,33" fill="#111113"/> </g></g><g transform="translate(532,0)"><g stroke="#fff8eb" stroke-width="5.2" stroke-linejoin="round" stroke-linecap="round"> <polygon points="10,4 66,4 66,24 65,15 53,12 44,15 34,16 11,13 6,13" fill="#fff8eb"/> <polygon points="10,16 35,20 35,25 10,25" fill="#fff8eb"/> <polygon points="51,15 71,20 71,23 51,23" fill="#fff8eb"/> </g><g> <polygon points="10,4 66,4 66,24 65,15 53,12 44,15 34,16 11,13 6,13" fill="#BE1E2D"/> <polygon points="10,16 35,20 35,25 10,25" fill="#111113"/> <polygon points="51,15 71,20 71,23 51,23" fill="#111113"/> </g></g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="608" height="36" viewBox="0 0 608 36"><g transform="translate(0,0)"><g stroke="#fff8eb" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"> <polygon points="10,4 66,4 66,22 64,25 52,23 44,15 30,25 7,23 6,13" fill="#fff8eb"/> <g transform="translate(18,29) rotate(0)"> <polygon points="-12,-5 13,-1 13,4 -12,4" fill="#fff8eb"/> </g> <g transform="translate(60,29) rotate(0)"> <polygon points="-10,-4 10,1 10,4 -10,4" fill="#fff8eb"/> </g> </g><g> <polygon points="10,4 66,4 66,22 64,25 52,23 44,15 30,25 7,23 6,13" fill="#BE1E2D"/> <g transform="translate(18,29) rotate(0)"> <polygon points="-12,-5 13,-1 13,4 -12,4" fill="#111113"/> </g> <g transform="translate(60,29) rotate(0)"> <polygon points="-10,-4 10,1 10,4 -10,4" fill="#111113"/> </g> </g></g><g transform="translate(76,0)"><g stroke="#fff8eb" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"> <polygon points="10,4 66,4 66,22 65,24 53,22 44,15 29,24 6,22 6,13" fill="#fff8eb"/> <g transform="translate(17,28) rotate(4)"> <polygon points="-12,-5 13,-1 13,4 -12,4" fill="#fff8eb"/> </g> <g transform="translate(61,28) rotate(-4)"> <polygon points="-10,-4 10,1 10,4 -10,4" fill="#fff8eb"/> </g> </g><g> <polygon points="10,4 66,4 66,22 65,24 53,22 44,15 29,24 6,22 6,13" fill="#BE1E2D"/> <g transform="translate(17,28) rotate(4)"> <polygon points="-12,-5 13,-1 13,4 -12,4" fill="#111113"/> </g> <g transform="translate(61,28) rotate(-4)"> <polygon points="-10,-4 10,1 10,4 -10,4" fill="#111113"/> </g> </g></g><g transform="translate(152,0)"><g stroke="#fff8eb" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"> <polygon points="10,4 66,4 66,22 64,25 52,23 44,15 30,23 7,21 6,13" fill="#fff8eb"/> <g transform="translate(18,27) rotate(8)"> <polygon points="-12,-5 13,-1 13,4 -12,4" fill="#fff8eb"/> </g> <g transform="translate(60,29) rotate(0)"> <polygon points="-10,-4 10,1 10,4 -10,4" fill="#fff8eb"/> </g> </g><g> <polygon points="10,4 66,4 66,22 64,25 52,23 44,15 30,23 7,21 6,13" fill="#BE1E2D"/> <g transform="translate(18,27) rotate(8)"> <polygon points="-12,-5 13,-1 13,4 -12,4" fill="#111113"/> </g> <g transform="translate(60,29) rotate(0)"> <polygon points="-10,-4 10,1 10,4 -10,4" fill="#111113"/> </g> </g></g><g transform="translate(228,0)"><g stroke="#fff8eb" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"> <polygon points="10,4 66,4 66,22 62,25 50,23 44,15 32,22 9,20 6,13" fill="#fff8eb"/> <g transform="translate(20,26) rotate(10)"> <polygon points="-12,-5 13,-1 13,4 -12,4" fill="#fff8eb"/> </g> <g transform="translate(58,29) rotate(3)"> <polygon points="-10,-4 10,1 10,4 -10,4" fill="#fff8eb"/> </g> </g><g> <polygon points="10,4 66,4 66,22 62,25 50,23 44,15 32,22 9,20 6,13" fill="#BE1E2D"/> <g transform="translate(20,26) rotate(10)"> <polygon points="-12,-5 13,-1 13,4 -12,4" fill="#111113"/> </g> <g transform="translate(58,29) rotate(3)"> <polygon points="-10,-4 10,1 10,4 -10,4" fill="#111113"/> </g> </g></g><g transform="translate(304,0)"><g stroke="#fff8eb" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"> <polygon points="10,4 66,4 66,22 60,23 48,21 44,15 34,23 11,21 6,13" fill="#fff8eb"/> <g transform="translate(22,27) rotate(6)"> <polygon points="-12,-5 13,-1 13,4 -12,4" fill="#fff8eb"/> </g> <g transform="translate(56,27) rotate(-6)"> <polygon points="-10,-4 10,1 10,4 -10,4" fill="#fff8eb"/> </g> </g><g> <polygon points="10,4 66,4 66,22 60,23 48,21 44,15 34,23 11,21 6,13" fill="#BE1E2D"/> <g transform="translate(22,27) rotate(6)"> <polygon points="-12,-5 13,-1 13,4 -12,4" fill="#111113"/> </g> <g transform="translate(56,27) rotate(-6)"> <polygon points="-10,-4 10,1 10,4 -10,4" fill="#111113"/> </g> </g></g><g transform="translate(380,0)"><g stroke="#fff8eb" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"> <polygon points="10,4 66,4 66,22 63,22 51,20 44,15 32,25 9,23 6,13" fill="#fff8eb"/> <g transform="translate(20,29) rotate(0)"> <polygon points="-12,-5 13,-1 13,4 -12,4" fill="#fff8eb"/> </g> <g transform="translate(59,26) rotate(-10)"> <polygon points="-10,-4 10,1 10,4 -10,4" fill="#fff8eb"/> </g> </g><g> <polygon points="10,4 66,4 66,22 63,22 51,20 44,15 32,25 9,23 6,13" fill="#BE1E2D"/> <g transform="translate(20,29) rotate(0)"> <polygon points="-12,-5 13,-1 13,4 -12,4" fill="#111113"/> </g> <g transform="translate(59,26) rotate(-10)"> <polygon points="-10,-4 10,1 10,4 -10,4" fill="#111113"/> </g> </g></g><g transform="translate(456,0)"><g stroke="#fff8eb" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"> <polygon points="10,4 66,4 66,22 65,23 53,21 44,15 30,25 7,23 6,13" fill="#fff8eb"/> <g transform="translate(18,29) rotate(-2)"> <polygon points="-12,-5 13,-1 13,4 -12,4" fill="#fff8eb"/> </g> <g transform="translate(61,27) rotate(-6)"> <polygon points="-10,-4 10,1 10,4 -10,4" fill="#fff8eb"/> </g> </g><g> <polygon points="10,4 66,4 66,22 65,23 53,21 44,15 30,25 7,23 6,13" fill="#BE1E2D"/> <g transform="translate(18,29) rotate(-2)"> <polygon points="-12,-5 13,-1 13,4 -12,4" fill="#111113"/> </g> <g transform="translate(61,27) rotate(-6)"> <polygon points="-10,-4 10,1 10,4 -10,4" fill="#111113"/> </g> </g></g><g transform="translate(532,0)"><g stroke="#fff8eb" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"> <polygon points="10,4 66,4 66,22 63,18 51,16 44,15 33,19 10,17 6,13" fill="#fff8eb"/> <g transform="translate(21,23) rotate(8)"> <polygon points="-12,-5 13,-1 13,4 -12,4" fill="#fff8eb"/> </g> <g transform="translate(59,22) rotate(-10)"> <polygon points="-10,-4 10,1 10,4 -10,4" fill="#fff8eb"/> </g> </g><g> <polygon points="10,4 66,4 66,22 63,18 51,16 44,15 33,19 10,17 6,13" fill="#BE1E2D"/> <g transform="translate(21,23) rotate(8)"> <polygon points="-12,-5 13,-1 13,4 -12,4" fill="#111113"/> </g> <g transform="translate(59,22) rotate(-10)"> <polygon points="-10,-4 10,1 10,4 -10,4" fill="#111113"/> </g> </g></g></svg>
 ```
 
 
@@ -232,7 +232,7 @@ Downloadable Pack (.pok.zip): https://pokking.com/packs/king_classic/king_classi
   "id": "king_classic",
   "name": "Classic POKKING",
   "author": "goker",
-  "description": "The original geometric cutout King faithfully built from goker's vector artwork with 8-frame expressions and handle-free sword mount.",
+  "description": "The original geometric cutout King using goker's exact 8-frame head, arm, torso, legs & crown artwork.",
   "scale": 1,
   "collider": {
     "width": 72,
@@ -245,7 +245,7 @@ Downloadable Pack (.pok.zip): https://pokking.com/packs/king_classic/king_classi
       "y": 13.5
     },
     "shoulder": {
-      "x": 70,
+      "x": 64,
       "y": 28
     },
     "hip": {
@@ -253,8 +253,8 @@ Downloadable Pack (.pok.zip): https://pokking.com/packs/king_classic/king_classi
       "y": 46
     },
     "hand": {
-      "x": 74,
-      "y": 25
+      "x": 60,
+      "y": 27
     }
   },
   "parts": {
@@ -294,14 +294,14 @@ Downloadable Pack (.pok.zip): https://pokking.com/packs/king_classic/king_classi
       "frameWidth": 92,
       "frameHeight": 52,
       "pivot": {
-        "x": 10,
+        "x": 12,
         "y": 28
       }
     },
     "prop": {
       "src": "sheets/prop.svg",
       "frames": 1,
-      "frameWidth": 62,
+      "frameWidth": 64,
       "frameHeight": 28,
       "pivot": {
         "x": 2,
@@ -322,7 +322,7 @@ Downloadable Pack (.pok.zip): https://pokking.com/packs/king_classic/king_classi
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://pokking.com/schemas/character.v1.schema.json",
   "title": "POKKING Character Manifest (v1)",
-  "description": "Canonical character manifest used by @goker/game and POKKING. Works both as a standalone .pok.json (with inline data:image/* URIs) and as character.json inside a .pok.zip archive (with relative sheets/*.svg or sheets/*.png paths). Canonical Z-order back-to-front: legs -> prop -> arm -> torso -> head -> crown.",
+  "description": "Canonical character manifest used by @goker/game and POKKING. Works both as a standalone .pok.json (with inline data:image/* URIs) and as character.json inside a .pok.zip archive (with relative sheets/*.svg or sheets/*.png paths). Canonical Z-order back-to-front: legs -> prop -> arm -> head -> torso -> crown.",
   "type": "object",
   "required": [
     "schemaVersion",
@@ -415,7 +415,7 @@ Downloadable Pack (.pok.zip): https://pokking.com/packs/king_classic/king_classi
           "y": 13.5
         },
         "shoulder": {
-          "x": 70,
+          "x": 64,
           "y": 28
         },
         "hip": {
@@ -423,8 +423,8 @@ Downloadable Pack (.pok.zip): https://pokking.com/packs/king_classic/king_classi
           "y": 46
         },
         "hand": {
-          "x": 74,
-          "y": 25
+          "x": 60,
+          "y": 27
         }
       },
       "description": "Attachment coordinates. neck, shoulder, and hip are in TORSO single-frame coordinates (top-left 0,0). hand is in ARM single-frame coordinates (top-left 0,0).",
@@ -470,7 +470,7 @@ Downloadable Pack (.pok.zip): https://pokking.com/packs/king_classic/king_classi
             }
           },
           "default": {
-            "x": 70,
+            "x": 64,
             "y": 28
           },
           "description": "Torso-local anchor where arm.pivot attaches (arm renders BEHIND torso)."
@@ -516,8 +516,8 @@ Downloadable Pack (.pok.zip): https://pokking.com/packs/king_classic/king_classi
             }
           },
           "default": {
-            "x": 74,
-            "y": 25
+            "x": 60,
+            "y": 27
           },
           "description": "Arm-local anchor where prop.pivot (or picked-up realm weapon) attaches."
         }
@@ -876,7 +876,7 @@ Downloadable Pack (.pok.zip): https://pokking.com/packs/king_classic/king_classi
                 }
               },
               "default": {
-                "x": 10,
+                "x": 12,
                 "y": 28
               },
               "description": "Anchor pivot inside a single frame (top-left origin) that locks onto the parent socket."
@@ -939,7 +939,7 @@ Downloadable Pack (.pok.zip): https://pokking.com/packs/king_classic/king_classi
               "type": "number",
               "minimum": 8,
               "maximum": 512,
-              "default": 62,
+              "default": 64,
               "description": "Logical width of a single frame cell in puppet design pixels."
             },
             "frameHeight": {
@@ -1023,7 +1023,7 @@ Specification version: 1.0 | Revision: 2026-12-31
 | `9:16` (Vertical Shorts/Reels) | `720 x 1280` | `960` | `100 .. 620` | `186 px/sec` (`6.2 px/tick @ 30fps`) |
 
 ## Built-in Roster Character IDs
-- `king_classic` (Classic POKKING, scale `1`): The original geometric cutout King faithfully built from goker's vector artwork with 8-frame expressions and handle-free sword mount.
+- `king_classic` (Classic POKKING, scale `1`): The original geometric cutout King using goker's exact 8-frame head, arm, torso, legs & crown artwork.
 - `shadow_raider` (Shadow Raider, scale `1`): Rival realm patrol puppet built on the exact same seamless Bauhaus rig.
 - `citadel_boss` (Citadel Warden, scale `1.28`): Armored Citadel boss (1.28x scale) wearing the stolen Royal Crown.
 - `princess_nova` (Princess Nova, scale `1`): Playable heroine and Campaign v2 rescue target.

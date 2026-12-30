@@ -30,9 +30,12 @@ function loadSavedCustomPuppets(): Record<string, PuppetSpec> {
 }
 
 export function useRoster() {
-  // Always use the canonical 8-frame vector king_classic so live app, Character Lab,
-  // llms.txt, and king_classic.pok.zip share 100% identical dimensions & frames!
-  const builtins = useMemo(() => createBuiltinPuppets(), []);
+  // Use goker's exact real PNG artwork for king_classic (head, torso, legs, arm, crown)
+  // while keeping geometric enemies & presets on the same seamless Bauhaus rig.
+  const builtins = useMemo(
+    () => createBuiltinPuppets({ classicImageBase: "/images" }),
+    [],
+  );
   const [customPuppets, setCustomPuppets] = useState<
     Record<string, PuppetSpec>
   >(() => loadSavedCustomPuppets());
@@ -61,6 +64,7 @@ export function useRoster() {
         spec.parts.arm.src,
       );
       if (spec.parts.prop) urls.push(spec.parts.prop.src);
+      if (spec.crownSrc) urls.push(spec.crownSrc);
     }
     for (const weapon of Object.values(REALM_WEAPONS)) {
       urls.push(weapon.src);

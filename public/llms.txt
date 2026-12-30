@@ -12,20 +12,20 @@ Give this URL and any character concept to ChatGPT, Gemini, or Claude to generat
 
 ## Self-Sufficient Quick Technical Summary (Works Even Without Following Sub-Links)
 
-- **Z-Order (Back to Front):** `legs -> prop -> arm -> torso -> head -> crown` (**`arm` renders BEHIND `torso`** so the foreground pocketed arm on `torso` never overlaps into two right arms).
+- **Z-Order (Back to Front):** `legs -> prop -> arm -> head -> torso -> crown` (**`arm` and `head` render BEHIND `torso`** so the foreground jacket V-collar sits cleanly in front of the chin and the pocketed arm never overlaps into two right arms; NO ground shadow).
 - **Orientation & Mirroring:** Draw ALL frames facing **RIGHT (`+X`)** on a **transparent background**; engine mirrors left with `ctx.scale(-1, 1)` around feet-center `(0, 0)`.
-- **Exact Ground Line:** In `legs` (`76x36`, `pivot.y = 6`), bottom edge `y = 36` sits directly on world ground `y = 0`. Draw standing boot soles along `y = 32..35`.
+- **Exact Ground Line:** In `legs` (`76x36`, `pivot.y = 4`), bottom edge `y = 36` sits directly on world ground `y = 0`. Draw standing boot soles along `y = 32..35`.
 - **Root-Level `sockets` (local frame pixels, top-left `0,0`):**
   - `sockets.neck = { x: 40, y: 13.5 }` (in `torso` frame)
-  - `sockets.shoulder = { x: 70, y: 28 }` (in `torso` frame)
+  - `sockets.shoulder = { x: 64, y: 28 }` (in `torso` frame)
   - `sockets.hip = { x: 38, y: 46 }` (in `torso` frame; upper body rotates around hip & slides down over legs on crouch!)
-  - `sockets.hand = { x: 74, y: 25 }` (in `arm` frame; handle-free weapons mount right at knuckles and track arm angle!)
+  - `sockets.hand = { x: 60, y: 27 }` (in `arm` frame; handle-free weapons mount right at knuckles and track arm angle!)
 - **Part Dimensions, Allowed `frames`, and Pivots (1x logical px; 2x Retina PNGs scale automatically if aspect ratio matches):**
   - `head`: `80x76`, `frames: 1|8` (`640x76`), `pivot: { x: 34, y: 59 }` | `0:idle, 1:blink, 2:talk1, 3:talk2, 4:grin, 5:shock, 6:angry, 7:dizzy`
   - `torso`: `78x56`, `frames: 1|8` (`624x56`), `pivot: { x: 39, y: 28 }` | `0:idle, 1:walk1, 2:walk2, 3:walk3, 4:walk4, 5:walk5, 6:walk6, 7:hurt`
   - `legs`: `76x36`, `frames: 1|8` (`608x36`), `pivot: { x: 32, y: 4 }` | `0:idle, 1:walk1, 2:walk2, 3:walk3, 4:walk4, 5:walk5, 6:walk6, 7:jump`
-  - `arm`: `92x52`, `frames: 1|8` (`736x52`), `pivot: { x: 10, y: 28 }` | `0:idle, 1:windup, 2:POKE!, 3:recoil, 4:point, 5:wave, 6:hurt, 7:cheer`
-  - `prop` (optional): `62x28`, `frames: 1` (const), `pivot: { x: 2, y: 14 }` | `0:prop` (handle-free knuckle mount!)
+  - `arm`: `92x52`, `frames: 1|8` (`736x52`), `pivot: { x: 12, y: 28 }` | `0:idle, 1:windup, 2:POKE!, 3:recoil, 4:point, 5:wave, 6:hurt, 7:cheer`
+  - `prop` (optional): `64x28`, `frames: 1` (const), `pivot: { x: 2, y: 14 }` | `0:prop` (handle-free knuckle mount!)
 - **SVG Art Rules (Primary Format):** `<svg xmlns="http://www.w3.org/2000/svg" width="W" height="H" viewBox="0 0 W H">`, flat Bauhaus polygons with an outer warm-cream sticker border (`#fff8eb`, ~`2.6px` outer stroke drawn strictly behind fills), NO gradients, NO shadows, NO cell bleed across `i * frameWidth`.
 
 ### Minimal Valid `character.json` (place at ZIP root alongside `sheets/`)
@@ -37,12 +37,12 @@ Give this URL and any character concept to ChatGPT, Gemini, or Claude to generat
   "scale": 1,
   "collider": { "width": 72, "height": 122 },
   "pokeReach": 56,
-  "sockets": { "neck": { "x": 40, "y": 13.5 }, "shoulder": { "x": 70, "y": 28 }, "hip": { "x": 38, "y": 46 }, "hand": { "x": 74, "y": 25 } },
+  "sockets": { "neck": { "x": 40, "y": 13.5 }, "shoulder": { "x": 64, "y": 28 }, "hip": { "x": 38, "y": 46 }, "hand": { "x": 60, "y": 27 } },
   "parts": {
     "head":  { "src": "sheets/head.svg",  "frames": 8, "frameWidth": 80, "frameHeight": 76, "pivot": { "x": 34, "y": 59 } },
     "torso": { "src": "sheets/torso.svg", "frames": 8, "frameWidth": 78, "frameHeight": 56, "pivot": { "x": 39, "y": 28 } },
     "legs":  { "src": "sheets/legs.svg",  "frames": 8, "frameWidth": 76, "frameHeight": 36, "pivot": { "x": 32, "y": 4 } },
-    "arm":   { "src": "sheets/arm.svg",   "frames": 8, "frameWidth": 92, "frameHeight": 52, "pivot": { "x": 10, "y": 28 } }
+    "arm":   { "src": "sheets/arm.svg",   "frames": 8, "frameWidth": 92, "frameHeight": 52, "pivot": { "x": 12, "y": 28 } }
   }
 }
 ```
