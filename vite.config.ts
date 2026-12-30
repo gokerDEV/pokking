@@ -1,18 +1,19 @@
-import { defineConfig, loadEnv } from 'vite';
-import react from '@vitejs/plugin-react-swc';
-import * as path from 'path';
+import * as path from "node:path";
+import react from "@vitejs/plugin-react-swc";
+import { defineConfig } from "vite";
 
-// https://vitejs.dev/config/
-export default ({ mode }) => {
-  process.env = Object.assign(process.env, loadEnv(mode, process.cwd()));
-  return defineConfig({
-    plugins: [react()],
-    resolve: {
-      alias: [{ find: '@', replacement: path.resolve(__dirname, 'src') }],
+export default defineConfig({
+  plugins: [react()],
+  resolve: {
+    alias: {
+      "@": path.resolve(__dirname, "src"),
     },
-    server: {
-      port: parseInt(process.env.VITE_PORT),
-      host: true,
+  },
+  server: {
+    port: 5179,
+    host: true,
+    fs: {
+      allow: [path.resolve(__dirname, "..")],
     },
-  });
-};
+  },
+});
