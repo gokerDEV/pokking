@@ -22,6 +22,25 @@ export const ROYAL_CROWN_RAW_SVG = `<svg xmlns="http://www.w3.org/2000/svg" widt
 export const ROYAL_CROWN_SVG = svgToDataUrl(ROYAL_CROWN_RAW_SVG);
 
 export const REALM_WEAPONS: Record<string, WeaponSpec> = {
+  wooden_stick: {
+    id: "wooden_stick",
+    name: "Wooden Stick",
+    realmId: "starter",
+    bonusDamage: 0,
+    bonusReach: 4,
+    color: "#78350f",
+    accent: "#a16207",
+    frameWidth: 50,
+    frameHeight: 22,
+    pivot: { x: 2, y: 11 },
+    src: buildWeaponSvg(
+      `<polygon points="2,8 44,7 48,11 44,15 2,14" fill="#78350f"/>
+       <polygon points="14,10 26,9.5 26,12.5 14,12" fill="#a16207"/>
+       <polygon points="31,8 37,4 39,8" fill="#92400e"/>`,
+      50,
+      22,
+    ),
+  },
   oak_stick: {
     id: "oak_stick",
     name: "Oak Stick",

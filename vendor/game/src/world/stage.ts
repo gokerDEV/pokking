@@ -64,15 +64,18 @@ export function renderStage(
   // Tiny geometric pines along foothills
   drawPineFoothills(ctx, width, groundY, cameraX * 0.65, realm.treeColor);
 
-  // 3. Ground bar with crisp geometric cracks
+  // 3. Ground crust + deep dark underground soil tiled downward with tiny bones & mini skeletons
   const groundH = Math.max(36, height - groundY);
+  const crustH = Math.min(20, groundH);
+
+  // Top surface crust
   ctx.fillStyle = realm.groundColor;
-  ctx.fillRect(0, groundY, width, groundH);
+  ctx.fillRect(0, groundY, width, crustH);
 
   ctx.fillStyle = realm.accentColor;
   ctx.fillRect(0, groundY, width, 4);
 
-  // Scrolling ground cracks
+  // Scrolling surface crust cracks
   const tileW = 48;
   const offset = -((cameraX % tileW) + tileW) % tileW;
   ctx.strokeStyle = realm.groundCrackColor;
@@ -80,11 +83,17 @@ export function renderStage(
   ctx.beginPath();
   for (let x = offset - tileW; x < width + tileW; x += tileW) {
     ctx.moveTo(x + 14, groundY + 4);
-    ctx.lineTo(x + 22, groundY + 15);
-    ctx.lineTo(x + 17, groundY + 26);
-    ctx.lineTo(x + 27, groundY + groundH);
+    ctx.lineTo(x + 22, groundY + 12);
+    ctx.lineTo(x + 17, groundY + crustH);
   }
   ctx.stroke();
+
+  // Deep dark underground soil repeating downward with tiny bones & skeletons
+  const subY = groundY + crustH;
+  const subH = Math.max(0, height - subY);
+  if (subH > 0) {
+    drawUndergroundSoil(ctx, width, subY, subH, cameraX);
+  }
 
   // 4. Flags (Start, Checkpoint, Finish) in world coordinates
   const startWorldX = p.direction === 1 ? 0 : p.journey;
@@ -99,6 +108,122 @@ export function renderStage(
     drawFlag(ctx, cpWorldX - cameraX, groundY, width, "#f59e0b", "");
   }
   drawFlag(ctx, finishWorldX - cameraX, groundY, width, "#fffdf7", "GOAL");
+}
+
+function drawUndergroundSoil(
+  ctx: CanvasRenderingContext2D,
+  width: number,
+  subY: number,
+  subH: number,
+  cameraX: number,
+): void {
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(0, subY, width, subH);
+  ctx.clip();
+
+  // Rich dark soil gradient
+  const soilGrad = ctx.createLinearGradient(0, subY, 0, subY + Math.max(120, subH));
+  soilGrad.addColorStop(0, "#231a16");
+  soilGrad.addColorStop(0.45, "#19120f");
+  soilGrad.addColorStop(1, "#100b09");
+  ctx.fillStyle = soilGrad;
+  ctx.fillRect(0, subY, width, subH);
+
+  // Subtle top lip shadow under crust
+  ctx.fillStyle = "rgba(0, 0, 0, 0.35)";
+  ctx.fillRect(0, subY, width, 4);
+
+  // Repeating horizontal sedimentary strata bands
+  const bandH = 44;
+  for (let y = subY + 18, row = 0; y < subY + subH; y += bandH, row++) {
+    ctx.fillStyle =
+      row % 2 === 0 ? "rgba(62, 46, 37, 0.22)" : "rgba(10, 7, 5, 0.26)";
+    ctx.fillRect(0, y, width, 16);
+  }
+
+  // Deterministic world-space grid of soil pebbles + tiny bones & mini skeletons
+  const cellW = 112;
+  const cellH = 54;
+  const startCol = Math.floor(cameraX / cellW) - 1;
+  const endCol = Math.ceil((cameraX + width) / cellW) + 1;
+  const rowCount = Math.ceil(subH / cellH) + 1;
+
+  for (let row = 0; row < rowCount; row++) {
+    const cyBase = subY + 14 + row * cellH;
+    for (let col = startCol; col <= endCol; col++) {
+      // Deterministic hash per (col, row)
+      const h = Math.abs(Math.imul(col * 374761393 + row * 668265263, 1274126177));
+      const screenX = col * cellW - cameraX + (row % 2 === 1 ? cellW * 0.5 : 0);
+      const jitterX = (h % 34) - 17;
+      const jitterY = ((h >> 6) % 18) - 6;
+      const px = screenX + cellW * 0.5 + jitterX;
+      const py = cyBase + jitterY;
+
+      // Soil clods / pebbles
+      ctx.fillStyle = "rgba(74, 56, 46, 0.45)";
+      ctx.fillRect(px - 24, py - 4, 6 + (h % 5), 3);
+      ctx.fillStyle = "rgba(0, 0, 0, 0.35)";
+      ctx.fillRect(px + 18, py + 5, 5 + ((h >> 3) % 5), 2.5);
+
+      const kind = h % 5;
+      const angle = (((h >> 10) % 70) - 35) * (Math.PI / 180);
+
+      if (kind === 0 || kind === 3) {
+        // Tiny cartoon bone
+        ctx.save();
+        ctx.translate(px, py);
+        ctx.rotate(angle);
+        ctx.fillStyle = "rgba(222, 211, 192, 0.42)";
+        ctx.fillRect(-7, -1.6, 14, 3.2);
+        ctx.beginPath();
+        ctx.arc(-7.5, -2.2, 2.2, 0, Math.PI * 2);
+        ctx.arc(-7.5, 2.2, 2.2, 0, Math.PI * 2);
+        ctx.arc(7.5, -2.2, 2.2, 0, Math.PI * 2);
+        ctx.arc(7.5, 2.2, 2.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      } else if (kind === 1) {
+        // Tiny geometric skull
+        ctx.save();
+        ctx.translate(px, py);
+        ctx.rotate(angle * 0.55);
+        ctx.fillStyle = "rgba(222, 211, 192, 0.46)";
+        ctx.beginPath();
+        ctx.arc(0, -1, 5.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillRect(-3.2, 2.5, 6.4, 3.5);
+        // Tiny dark eye sockets & tooth notches
+        ctx.fillStyle = "#16100d";
+        ctx.fillRect(-3, -2, 2, 2);
+        ctx.fillRect(1, -2, 2, 2);
+        ctx.fillRect(-1.2, 4.2, 1, 1.8);
+        ctx.fillRect(0.8, 4.2, 1, 1.8);
+        ctx.restore();
+      } else if (kind === 2) {
+        // Tiny fossil ribcage / mini skeleton fragment
+        ctx.save();
+        ctx.translate(px, py);
+        ctx.rotate(angle * 0.6);
+        ctx.strokeStyle = "rgba(218, 206, 186, 0.38)";
+        ctx.lineWidth = 1.6;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        // Spine
+        ctx.moveTo(-9, 0);
+        ctx.lineTo(9, 0);
+        // 3 tiny rib pairs
+        for (const rx of [-5, 0, 5]) {
+          ctx.moveTo(rx, -4.5);
+          ctx.lineTo(rx + 1.2, 4.5);
+        }
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+  }
+
+  ctx.restore();
 }
 
 function drawMountainLayer(

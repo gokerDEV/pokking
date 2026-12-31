@@ -9,12 +9,40 @@ import {
 describe("@goker/game POKSCRIPT parser & StoryDirector", () => {
   const roster = createBuiltinPuppets();
 
-  test("parses all 3 built-in sample scripts with 0 issues", () => {
+  test("parses all built-in sample scripts with 0 issues", () => {
+    expect(Object.keys(SAMPLE_POKSCRIPTS).length).toBeGreaterThanOrEqual(11);
+    expect(SAMPLE_POKSCRIPTS.realm_1_boss).toBeDefined();
     for (const [key, sample] of Object.entries(SAMPLE_POKSCRIPTS)) {
       const parsed = parsePokScript(sample.source);
       expect(parsed.ok, `Sample ${key} failed: ${JSON.stringify(parsed.issues)}`).toBe(true);
       expect(parsed.script.cast.length).toBeGreaterThanOrEqual(2);
       expect(parsed.script.beats.length).toBeGreaterThan(3);
+    }
+  });
+
+  test("StoryDirector executes realm_1_boss showdown (defeat, relic drop, collect) in 16:9 and 9:16", () => {
+    for (const aspect of ["16:9", "9:16"] as const) {
+      const src = SAMPLE_POKSCRIPTS.realm_1_boss.source.replace(
+        /^aspect:.*$/m,
+        `aspect: ${aspect}`,
+      );
+      const parsed = parsePokScript(src);
+      expect(parsed.ok).toBe(true);
+      const events: string[] = [];
+      const director = new StoryDirector({
+        script: parsed.script,
+        roster,
+        onEvent: (e) => events.push(e.type),
+      });
+      const hero = director.actors.find((a) => a.id === "hero");
+      expect(hero?.crownVisible).toBe(true);
+      expect(hero?.weaponId).toBe("sacred_scepter");
+      while (!director.finished) {
+        director.step();
+      }
+      expect(events).toContain("enemy_down");
+      expect(events).toContain("relic_pickup");
+      expect(director.pickups.length).toBe(0);
     }
   });
 

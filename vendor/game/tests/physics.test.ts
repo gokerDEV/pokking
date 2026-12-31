@@ -538,4 +538,35 @@ describe("@goker/game world, 8-realm campaign & poke physics", () => {
     // Crown & Royal Sword are awarded on the dedicated Victory Celebration screen after Realm VIII!
     expect(autoBossWorld.hero.crownVisible).toBe(false);
   });
+
+  test("Hero starts Realm I equipped with Wooden Stick (not empty-handed) and upgrades cleanly to Oak Stick", () => {
+    const ch = structuredClone(CAMPAIGN_V1_SCEPTER.chapters[0]);
+    ch.introBeats = [];
+    ch.outroBeats = [];
+    ch.obstacles = [];
+    ch.enemies = [];
+    const world = new GameWorld({
+      chapter: ch,
+      roster,
+      heroSpecId: "king_classic",
+      enemySpecId: "foe_basin_a",
+      bossSpecId: "boss_basin",
+      width: 960,
+      height: 540,
+    });
+    expect(world.hero.weaponId).toBe("wooden_stick");
+
+    // Pick up Realm I's Oak Stick (+1 dmg) -> upgrades starter Wooden Stick (+0 dmg)
+    world.pickups.push({
+      id: "pk-oak",
+      kind: "weapon",
+      weaponId: "oak_stick",
+      x: world.hero.x,
+      y: world.groundY - 26,
+      vy: 0,
+      bobTick: 0,
+    });
+    world.step(IDLE_INPUT);
+    expect(world.hero.weaponId).toBe("oak_stick");
+  });
 });

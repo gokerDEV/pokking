@@ -38,7 +38,14 @@ export function StoryStudioView({
   assetCache,
   sfx,
 }: StoryStudioViewProps) {
-  const [source, setSource] = useState<string>(SAMPLE_POKSCRIPTS.royal_poke.source);
+  const defaultSampleKey =
+    "realm_1_boss" in SAMPLE_POKSCRIPTS
+      ? "realm_1_boss"
+      : (Object.keys(SAMPLE_POKSCRIPTS)[0] ?? "");
+  const [selectedSample, setSelectedSample] = useState<string>(defaultSampleKey);
+  const [source, setSource] = useState<string>(
+    SAMPLE_POKSCRIPTS[defaultSampleKey]?.source ?? "",
+  );
   const [playing, setPlaying] = useState<boolean>(true);
   const [progress, setProgress] = useState<number>(0);
   const [exporting, setExporting] = useState<boolean>(false);
@@ -227,14 +234,18 @@ export function StoryStudioView({
         {/* Sample Skits & Aspect / Realm Quick Controls */}
         <div className="flex flex-wrap items-center gap-2 text-xs">
           <select
-            value=""
+            value={selectedSample}
             onChange={(e) => {
-              const s = SAMPLE_POKSCRIPTS[e.target.value];
-              if (s) setSource(s.source);
+              const key = e.target.value;
+              const s = SAMPLE_POKSCRIPTS[key];
+              if (s) {
+                setSelectedSample(key);
+                setSource(s.source);
+              }
             }}
             className="rounded-full border border-[var(--border)] bg-[var(--surface-elevated)] px-3 py-1 text-[var(--text)] outline-none"
           >
-            <option value="">Load sample skit...</option>
+            <option value="">Custom script...</option>
             {Object.entries(SAMPLE_POKSCRIPTS).map(([k, v]) => (
               <option key={k} value={k}>
                 {v.label}
@@ -272,7 +283,10 @@ export function StoryStudioView({
 
         <textarea
           value={source}
-          onChange={(e) => setSource(e.target.value)}
+          onChange={(e) => {
+            setSelectedSample("");
+            setSource(e.target.value);
+          }}
           spellCheck={false}
           rows={18}
           className="flex-1 rounded-xl border border-[var(--border)] bg-[var(--surface-elevated)] p-3.5 font-mono text-xs leading-relaxed text-[var(--text)] outline-none focus:border-[var(--border-strong)]"

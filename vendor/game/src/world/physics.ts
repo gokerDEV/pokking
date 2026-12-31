@@ -234,7 +234,9 @@ export class GameWorld {
       propVisible: allRelicsComplete || (opts.chapter.heroPropVisible ?? false),
       crownVisible:
         allRelicsComplete || (opts.chapter.heroCrownVisible ?? false),
-      weaponId: allRelicsComplete ? "sacred_scepter" : opts.initialWeaponId,
+      weaponId: allRelicsComplete
+        ? "sacred_scepter"
+        : (opts.initialWeaponId ?? "wooden_stick"),
     });
 
     // Spawn obstacles along chapter direction
@@ -1083,11 +1085,22 @@ export class GameWorld {
             relicId: pk.relicId,
           });
           // Crown & Royal Sword are awarded on the centered Victory Celebration screen after Realm VIII!
-          if (count >= 8 || this.chapter.index === 7) {
+          if (count >= 8) {
             this.spawnPop(
               hero.x,
               hero.y - 155,
-              "FINAL RELIC (8/8)!",
+              "ALL 8 RELICS (8/8)!",
+              "#FBB040",
+            );
+            this.emit({
+              type: "crown_pickup",
+              actorId: hero.id,
+            });
+          } else if (this.chapter.index === 7) {
+            this.spawnPop(
+              hero.x,
+              hero.y - 155,
+              `FINAL REALM RELIC (${count}/8)!`,
               "#FBB040",
             );
             this.emit({

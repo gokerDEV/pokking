@@ -441,14 +441,14 @@ export const REALM_CAST_DEFINITIONS: ReadonlyArray<{
   skin: string;
 }> = [
   // 8 Realm Bosses (100% apolitical whimsical titles!)
-  { id: "boss_basin", name: "The Tracksuit Keeper", description: "Realm I Vault Keeper guarding the Black Barrel.", role: "boss", scale: 1.24, jacket: "#be1e2d", jacketShadow: "#ef4444", pants: "#3f2e21", hair: "#18181b", skin: "#f6c0a5" },
-  { id: "boss_dust", name: "The Olive Warden", description: "Realm II Canyon Warden guarding the Iron Derrick.", role: "boss", scale: 1.24, jacket: "#4d5533", jacketShadow: "#657144", pants: "#363c24", hair: "#2c221e", skin: "#f2bfa0" },
-  { id: "boss_mist", name: "The Turban Sage", description: "Realm III Mist Sage guarding the Strait Key.", role: "boss", scale: 1.24, jacket: "#264642", jacketShadow: "#3b6660", pants: "#d8ceb8", hair: "#18181b", skin: "#f0c2a4" },
-  { id: "boss_tropics", name: "The Gold-Tie Magnate", description: "Realm IV Tropics Magnate guarding the Golden Banana.", role: "boss", scale: 1.24, jacket: "#1e3a6d", jacketShadow: "#2b4e8c", pants: "#182d54", hair: "#3d2618", skin: "#f6c0a5" },
-  { id: "boss_rivers", name: "The Crimson-Tie Chief", description: "Realm V Bridge Chief guarding the Wax Decree.", role: "boss", scale: 1.24, jacket: "#4a3225", jacketShadow: "#6b4735", pants: "#38261c", hair: "#27272a", skin: "#f2bfa0" },
-  { id: "boss_savanna", name: "The Emerald Elder", description: "Realm VI Savanna Elder guarding the Flame Canister.", role: "boss", scale: 1.24, robeBoss: true, jacket: "#9cc08a", jacketShadow: "#5b8c5a", pants: "#18181b", hair: "#14532d", skin: "#9c6342" },
-  { id: "boss_quay", name: "The Silver-Hair Captain", description: "Realm VII Quay Captain guarding the Cobalt Ingot.", role: "boss", scale: 1.24, jacket: "#7a8c57", jacketShadow: "#94a66d", pants: "#a67c46", hair: "#cbd5e1", skin: "#f6c0a5" },
-  { id: "boss_harbor", name: "The Harbor Admiral", description: "Realm VIII Admiral guarding the final Anchor Charter.", role: "boss", scale: 1.26, jacket: "#233966", jacketShadow: "#3b5998", pants: "#1a2a4c", hair: "#33302e", skin: "#8c573c" },
+  { id: "boss_basin", name: "The Tracksuit Keeper", description: "Realm I Vault Keeper guarding the Black Barrel.", role: "boss", scale: 1.08, jacket: "#be1e2d", jacketShadow: "#ef4444", pants: "#3f2e21", hair: "#18181b", skin: "#f6c0a5" },
+  { id: "boss_dust", name: "The Olive Warden", description: "Realm II Canyon Warden guarding the Iron Derrick.", role: "boss", scale: 1.08, jacket: "#4d5533", jacketShadow: "#657144", pants: "#363c24", hair: "#2c221e", skin: "#f2bfa0" },
+  { id: "boss_mist", name: "The Turban Sage", description: "Realm III Mist Sage guarding the Strait Key.", role: "boss", scale: 1.08, jacket: "#264642", jacketShadow: "#3b6660", pants: "#d8ceb8", hair: "#18181b", skin: "#f0c2a4" },
+  { id: "boss_tropics", name: "The Gold-Tie Magnate", description: "Realm IV Tropics Magnate guarding the Golden Banana.", role: "boss", scale: 1.08, jacket: "#1e3a6d", jacketShadow: "#2b4e8c", pants: "#182d54", hair: "#3d2618", skin: "#f6c0a5" },
+  { id: "boss_rivers", name: "The Crimson-Tie Chief", description: "Realm V Bridge Chief guarding the Wax Decree.", role: "boss", scale: 1.08, jacket: "#4a3225", jacketShadow: "#6b4735", pants: "#38261c", hair: "#27272a", skin: "#f2bfa0" },
+  { id: "boss_savanna", name: "The Emerald Elder", description: "Realm VI Savanna Elder guarding the Flame Canister.", role: "boss", scale: 1.08, robeBoss: true, jacket: "#9cc08a", jacketShadow: "#5b8c5a", pants: "#18181b", hair: "#14532d", skin: "#9c6342" },
+  { id: "boss_quay", name: "The Silver-Hair Captain", description: "Realm VII Quay Captain guarding the Cobalt Ingot.", role: "boss", scale: 1.08, jacket: "#7a8c57", jacketShadow: "#94a66d", pants: "#a67c46", hair: "#cbd5e1", skin: "#f6c0a5" },
+  { id: "boss_harbor", name: "The Harbor Admiral", description: "Realm VIII Admiral guarding the final Anchor Charter.", role: "boss", scale: 1.1, jacket: "#233966", jacketShadow: "#3b5998", pants: "#1a2a4c", hair: "#33302e", skin: "#8c573c" },
   // 16 Realm Enemies (2 distinct types per realm!)
   { id: "foe_basin_a", name: "Red-Cap Runner", description: "Velvet Basin street runner.", role: "enemy", scale: 1.0, jacket: "#1d3557", jacketShadow: "#be1e2d", pants: "#1d3557", hair: "#18181b", skin: "#f6c0a5" },
   { id: "foe_basin_b", name: "Backpack Scout", description: "Velvet Basin gold-tee scout.", role: "enemy", scale: 1.0, jacket: "#facc15", jacketShadow: "#6d28d9", pants: "#1e40af", hair: "#3b2314", skin: "#f0b892" },
@@ -585,7 +585,7 @@ export function createBuiltinPuppets(options?: {
   const citadelBoss = createGeometricPuppetSpec(
     "citadel_boss",
     "Citadel Warden",
-    "Armored Citadel boss (1.28x scale) wearing the stolen Royal Crown.",
+    "Armored Citadel boss (1.12x scale) wearing the stolen Royal Crown.",
     {
       skin: "#D6D3D1",
       hair: "#451A1A",
@@ -601,7 +601,7 @@ export function createBuiltinPuppets(options?: {
       eye: "#1C1917",
       style: "boss",
     },
-    { scale: 1.28 },
+    { scale: 1.12 },
   );
 
   const princessNova = createGeometricPuppetSpec(

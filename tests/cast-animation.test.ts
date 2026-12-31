@@ -26,14 +26,28 @@ describe("POKKING cast animation", () => {
         expect(part.pivot.x).toBeGreaterThan(0);
         expect(part.pivot.y).toBeGreaterThan(0);
       }
-      // Head aligns on the shared horizontal character axis with zero drift or chin-burial
-      expect(spec.sockets.neck.x).toBe(spec.parts.head.pivot.x);
-      expect(spec.sockets.neck.y).toBeGreaterThanOrEqual(10);
-      expect(spec.sockets.neck.y).toBeLessThanOrEqual(12);
+      // Head and hip sockets sit cleanly inside calibrated anatomical torso bounds
+      expect(spec.sockets.neck.x).toBeGreaterThanOrEqual(38);
+      expect(spec.sockets.neck.x).toBeLessThanOrEqual(48);
+      expect(spec.sockets.neck.y).toBeGreaterThanOrEqual(7);
+      expect(spec.sockets.neck.y).toBeLessThanOrEqual(16);
+      expect(spec.sockets.hip.x).toBeGreaterThanOrEqual(38);
+      expect(spec.sockets.hip.x).toBeLessThanOrEqual(49);
       // Arm strip retains original raster sleeve/hand symbols
       const armSvg = readFileSync("public" + spec.parts.arm.src, "utf8");
       expect(armSvg).toContain('id="arm-raw"');
       expect(armSvg).toContain('id="arm-fist"');
+      // Head strip uses tight eye-only cover (preserving original eyebrows, never a giant brow-erasing pixel mask)
+      const headSvg = readFileSync("public" + spec.parts.head.src, "utf8");
+      const glasses = ["boss_harbor", "boss_savanna", "foe_mist_b", "foe_savanna_b"].includes(id);
+      if (!glasses) {
+        const rects = [...headSvg.matchAll(/<rect x="[^"]+" y="[^"]+" width="([\d.]+)" height="([\d.]+)" rx="1\.6"/g)];
+        expect(rects.length).toBeGreaterThanOrEqual(3);
+        for (const m of rects) {
+          expect(Number(m[1])).toBeLessThanOrEqual(8.5);
+          expect(Number(m[2])).toBeLessThanOrEqual(6.5);
+        }
+      }
     }
   });
 

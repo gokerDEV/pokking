@@ -86,6 +86,8 @@ export function parsePokScript(source: string): ScriptParseResult {
       const fm = rest.match(/face:(left|right)/i);
       const sm = rest.match(/scale:(\d+(?:\.\d+)?)/i);
       const pm = rest.match(/prop:(on|off|true|false)/i);
+      const cm = rest.match(/crown:(on|off|true|false)/i);
+      const wm = rest.match(/weapon:([a-zA-Z0-9_-]+)/i);
       cast.push({
         alias,
         specId,
@@ -93,6 +95,8 @@ export function parsePokScript(source: string): ScriptParseResult {
         facing: (fm?.[1].toLowerCase() === "left" ? -1 : 1) as Facing,
         scale: sm ? Number(sm[1]) : 1,
         propVisible: pm ? pm[1] === "on" || pm[1] === "true" : false,
+        crownVisible: cm ? cm[1] === "on" || cm[1] === "true" : false,
+        weaponId: wm ? wm[1] : undefined,
       });
       return;
     }
@@ -241,6 +245,27 @@ export function parsePokScript(source: string): ScriptParseResult {
         beats.push({ atSec, actor, action: "equip", visible, durationSec: 0.1 });
         break;
       }
+      case "defeat": {
+        const rm = args.match(/relic:([a-zA-Z0-9_-]+)/i);
+        beats.push({
+          atSec,
+          actor,
+          action: "defeat",
+          relicId: rm ? rm[1] : undefined,
+          durationSec: 0.9,
+        });
+        break;
+      }
+      case "collect":
+      case "pickup": {
+        beats.push({
+          atSec,
+          actor,
+          action: "collect",
+          durationSec: 0.5,
+        });
+        break;
+      }
       case "wait": {
         beats.push({ atSec, actor, action: "wait", durationSec: parseSec(args, 1.0) });
         break;
@@ -278,6 +303,190 @@ export const SAMPLE_POKSCRIPTS: Record<
   string,
   { label: string; source: string }
 > = {
+  realm_1_boss: {
+    label: "Realm I: Velvet Basin — Boss Showdown (16:9)",
+    source: `title: Realm I: Velvet Basin Boss Showdown
+aspect: 16:9
+realm: skyfall-meadow
+
+cast:
+  hero: king_classic @ x:240 face:right crown:on weapon:sacred_scepter
+  boss: boss_basin @ x:840 face:left
+
+0.0s hero enter sky
+0.8s hero say "Nice barrel you got there. Mind if I poke it?" 2.2s
+3.2s boss react angry 1.6s
+3.2s boss say "Nobody touches the Black Barrel, couch-king!" 2.2s
+5.5s hero walk right 2.2s
+7.8s hero poke
+7.9s camera shake 0.4s
+7.9s boss defeat relic:relic_barrel
+9.0s hero walk right 0.6s
+9.7s hero collect
+9.9s hero emote cheer 1.8s
+10.0s hero say "Relic 1 secured! Seven more vaults to go." 2.2s`,
+  },
+  realm_2_boss: {
+    label: "Realm II: Dustlands — Boss Showdown (16:9)",
+    source: `title: Realm II: Dustlands Boss Showdown
+aspect: 16:9
+realm: copper-canyon
+
+cast:
+  hero: king_classic @ x:240 face:right crown:on weapon:sacred_scepter
+  boss: boss_dust @ x:840 face:left
+
+0.0s hero enter sky
+0.8s hero say "This canyon is way too noisy. Shut down the pump!" 2.3s
+3.3s boss react angry 1.6s
+3.3s boss say "The Iron Derrick never stops! Eat dust!" 2.1s
+5.5s hero walk right 2.2s
+7.8s hero poke
+7.9s camera shake 0.4s
+7.9s boss defeat relic:relic_derrick
+9.0s hero walk right 0.6s
+9.7s hero collect
+9.9s hero emote cheer 1.8s
+10.0s hero say "Iron Derrick claimed! Quiet at last." 2.1s`,
+  },
+  realm_3_boss: {
+    label: "Realm III: Saffron Mist — Boss Showdown (16:9)",
+    source: `title: Realm III: Saffron Mist Boss Showdown
+aspect: 16:9
+realm: foggy-pinewoods
+
+cast:
+  hero: king_classic @ x:240 face:right crown:on weapon:sacred_scepter
+  boss: boss_mist @ x:840 face:left
+
+0.0s hero enter sky
+0.8s hero say "Thick fog, locked gates... hand over the Strait Key!" 2.3s
+3.3s boss react angry 1.6s
+3.3s boss say "Only tolls open this strait, crowned intruder!" 2.2s
+5.6s hero walk right 2.2s
+7.9s hero poke
+8.0s camera shake 0.4s
+8.0s boss defeat relic:relic_key
+9.1s hero walk right 0.6s
+9.8s hero collect
+10.0s hero emote cheer 1.8s
+10.1s hero say "Strait Key unlocked! Doors fly wide open." 2.1s`,
+  },
+  realm_4_boss: {
+    label: "Realm IV: Golden Tropics — Boss Showdown (16:9)",
+    source: `title: Realm IV: Golden Tropics Boss Showdown
+aspect: 16:9
+realm: amber-ruins
+
+cast:
+  hero: king_classic @ x:240 face:right crown:on weapon:sacred_scepter
+  boss: boss_tropics @ x:840 face:left
+
+0.0s hero enter sky
+0.8s hero say "A solid gold banana? Now I have seen everything." 2.2s
+3.2s boss react angry 1.6s
+3.2s boss say "Hands off the royal harvest, stranger!" 2.0s
+5.4s hero walk right 2.2s
+7.7s hero poke
+7.8s camera shake 0.4s
+7.8s boss defeat relic:relic_banana
+8.9s hero walk right 0.6s
+9.6s hero collect
+9.8s hero emote cheer 1.8s
+9.9s hero say "Golden Banana secured! Halfway across the map." 2.2s`,
+  },
+  realm_5_boss: {
+    label: "Realm V: Twin Rivers — Boss Showdown (16:9)",
+    source: `title: Realm V: Twin Rivers Boss Showdown
+aspect: 16:9
+realm: iron-bridge
+
+cast:
+  hero: king_classic @ x:240 face:right crown:on weapon:sacred_scepter
+  boss: boss_rivers @ x:840 face:left
+
+0.0s hero enter sky
+0.8s hero say "Too much paperwork on this bridge. Stamp it!" 2.2s
+3.2s boss react angry 1.6s
+3.2s boss say "My Wax Decree outranks even your shiny crown!" 2.2s
+5.5s hero walk right 2.2s
+7.8s hero poke
+7.9s camera shake 0.4s
+7.9s boss defeat relic:relic_decree
+9.0s hero walk right 0.6s
+9.7s hero collect
+9.9s hero emote cheer 1.8s
+10.0s hero say "Wax Decree confiscated! Signed, sealed, and poked." 2.2s`,
+  },
+  realm_6_boss: {
+    label: "Realm VI: Emerald Savanna — Boss Showdown (16:9)",
+    source: `title: Realm VI: Emerald Savanna Boss Showdown
+aspect: 16:9
+realm: crimson-wastes
+
+cast:
+  hero: king_classic @ x:240 face:right crown:on weapon:sacred_scepter
+  boss: boss_savanna @ x:840 face:left
+
+0.0s hero enter sky
+0.8s hero say "Fancy green robe! Now pass the Flame Canister." 2.2s
+3.2s boss react angry 1.6s
+3.2s boss say "You will never take this canister from the savanna!" 2.2s
+5.5s hero walk right 2.2s
+7.8s hero poke
+7.9s camera shake 0.4s
+7.9s boss defeat relic:relic_canister
+9.0s hero walk right 0.6s
+9.7s hero collect
+9.9s hero emote cheer 1.8s
+10.0s hero say "Flame Canister is mine! Two vaults left." 2.1s`,
+  },
+  realm_7_boss: {
+    label: "Realm VII: Coral Quay — Boss Showdown (16:9)",
+    source: `title: Realm VII: Coral Quay Boss Showdown
+aspect: 16:9
+realm: obsidian-gate
+
+cast:
+  hero: king_classic @ x:240 face:right crown:on weapon:sacred_scepter
+  boss: boss_quay @ x:840 face:left
+
+0.0s hero enter sky
+0.8s hero say "Salt air and blue metal... that Cobalt Ingot is coming with me!" 2.4s
+3.4s boss react angry 1.6s
+3.4s boss say "Try poking your way past Coral Quay, king!" 2.1s
+5.6s hero walk right 2.2s
+7.9s hero poke
+8.0s camera shake 0.4s
+8.0s boss defeat relic:relic_ingot
+9.1s hero walk right 0.6s
+9.8s hero collect
+10.0s hero emote cheer 1.8s
+10.1s hero say "Cobalt Ingot claimed! Only Starlight Harbor remains." 2.2s`,
+  },
+  realm_8_boss: {
+    label: "Realm VIII: Starlight Harbor — Final Boss Showdown (16:9)",
+    source: `title: Realm VIII: Starlight Harbor Final Showdown
+aspect: 16:9
+realm: the-citadel
+
+cast:
+  hero: king_classic @ x:240 face:right crown:on weapon:sacred_scepter
+  boss: boss_harbor @ x:840 face:left
+
+0.0s hero enter sky
+0.8s hero say "Final stop, Admiral! Hand over the Anchor Charter!" 2.3s
+3.3s boss react angry 1.6s
+3.3s boss say "Eight realms end right here! En garde!" 2.0s
+5.5s hero walk right 2.2s
+7.8s hero poke
+7.9s camera shake 0.45s
+7.9s boss defeat relic:relic_charter
+9.0s hero walk right 0.6s
+9.7s hero collect
+9.9s hero emote cheer 2.0s
+10.0s hero say "All eight relics secured! Back to my couch in peace." 2.4s`,
+  },
   royal_poke: {
     label: "The Royal Poke (9:16 Short)",
     source: `title: The Royal Poke
@@ -307,7 +516,7 @@ realm: the-citadel
 
 cast:
   hero: king_classic @ x:240 face:right
-  boss: citadel_boss @ x:760 face:left scale:1.3
+  boss: citadel_boss @ x:760 face:left
 
 0.0s hero enter sky
 0.9s hero say "Eight realms crossed. Hand over the Sacred Scepter!" 2.3s

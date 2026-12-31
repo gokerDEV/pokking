@@ -75,7 +75,7 @@ export function PlayView({
   const [difficulty, setDifficulty] = useState<Difficulty>("normal");
   const [attemptsLeft, setAttemptsLeft] = useState<number>(MAX_ATTEMPTS);
   const [equippedWeaponId, setEquippedWeaponId] = useState<string | undefined>(
-    undefined,
+    "wooden_stick",
   );
   const [collectedRelics, setCollectedRelics] = useState<string[]>([]);
   const [carryoverBabies, setCarryoverBabies] = useState(0);
@@ -108,7 +108,7 @@ export function PlayView({
     hp: 10,
     maxHp: 10,
     recovering: false,
-    weaponId: undefined,
+    weaponId: "wooden_stick",
     crownVisible: false,
     relicCount: 0,
   });
@@ -119,7 +119,7 @@ export function PlayView({
   const recorderRef = useRef<WebMRecordingHandle | null>(null);
   const failCountedRef = useRef<boolean>(false);
   const attemptsRef = useRef<number>(MAX_ATTEMPTS);
-  const weaponRef = useRef<string | undefined>(undefined);
+  const weaponRef = useRef<string | undefined>("wooden_stick");
   const relicsRef = useRef<string[]>([]);
   const logicalSizeRef = useRef<{ w: number; h: number }>({ w: 1120, h: 600 });
   const inputRef = useRef<InputState>({
@@ -294,8 +294,8 @@ export function PlayView({
       // Starting fresh from Realm I after finishing the 8-realm coronation!
       setCollectedRelics([]);
       relicsRef.current = [];
-      setEquippedWeaponId(undefined);
-      weaponRef.current = undefined;
+      setEquippedWeaponId("wooden_stick");
+      weaponRef.current = "wooden_stick";
       setChapterIdx(0);
       setCarryoverBabies(0);
     }
@@ -305,9 +305,9 @@ export function PlayView({
     if (attemptsLeft <= 0) {
       // All realm attempts exhausted -> back to Realm I!
       setAttemptsLeft(MAX_ATTEMPTS);
-      setEquippedWeaponId(undefined);
+      setEquippedWeaponId("wooden_stick");
       setCollectedRelics([]);
-      weaponRef.current = undefined;
+      weaponRef.current = "wooden_stick";
       relicsRef.current = [];
       attemptsRef.current = MAX_ATTEMPTS;
       setCarryoverBabies(0);
@@ -812,7 +812,9 @@ export function PlayView({
             {activeWeapon && (
               <span className="inline-flex items-center gap-1 rounded-full bg-amber-400/20 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-amber-300">
                 <Sword className="h-3 w-3" />
-                {activeWeapon.name} (+{activeWeapon.bonusDamage})
+                {activeWeapon.bonusDamage > 0
+                  ? `${activeWeapon.name} (+${activeWeapon.bonusDamage})`
+                  : activeWeapon.name}
               </span>
             )}
           </div>
@@ -960,6 +962,7 @@ export function PlayView({
               heroSpec={roster[heroId] ?? roster.king_classic}
               assetCache={assetCache}
               sfx={sfx}
+              collectedRelics={collectedRelics}
               score={hud.score}
               remainingTimeSec={hud.remainingTimeSec}
               attemptsLeft={attemptsLeft}

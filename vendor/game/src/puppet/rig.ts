@@ -73,14 +73,14 @@ export const ARM_FRAME_HAND_DELTA: ReadonlyArray<{
   dy: number;
   rotRad: number;
 }> = [
-  { dx: 0, dy: 0, rotRad: 0.04 }, // 0: idle (fist front 60, 27)
-  { dx: -12, dy: -6, rotRad: -0.48 }, // 1: windup (shifted +5px clean margin -> fist front 48, 21)
-  { dx: 22, dy: -3, rotRad: 0 }, // 2: POKE! (clears knuckles cleanly, dead straight!)
-  { dx: 5, dy: 1, rotRad: 0.06 }, // 3: recoil (fist front 65, 28)
-  { dx: 18, dy: -10, rotRad: -0.22 }, // 4: point (fist front 78, 17)
-  { dx: 3, dy: -23, rotRad: -0.95 }, // 5: wave (fist top-front 63, 4)
-  { dx: -8, dy: -19, rotRad: -1.05 }, // 6: hurt (fist top-front 52, 8)
-  { dx: 2, dy: -23, rotRad: -1.05 }, // 7: cheer (sword raised flush above fist!)
+  { dx: -2, dy: -1.5, rotRad: -0.04 }, // 0: idle (flush & straight at fist knuckles 58, 25.5)
+  { dx: -13, dy: -7, rotRad: -0.52 }, // 1: windup (pulled back flush at fist 47, 20)
+  { dx: 18, dy: -5.5, rotRad: 0 }, // 2: POKE! (dead co-linear along horizontal sleeve/knuckles 78, 21.5)
+  { dx: 3.5, dy: -0.5, rotRad: -0.02 }, // 3: recoil (flush at fist knuckles 63.5, 26.5)
+  { dx: 15.5, dy: -10.5, rotRad: -0.26 }, // 4: point (co-linear along raised forearm 75.5, 16.5)
+  { dx: 0.5, dy: -22.5, rotRad: -0.98 }, // 5: wave (flush atop raised fist 60.5, 4.5)
+  { dx: -10, dy: -18.5, rotRad: -1.05 }, // 6: hurt (flush atop recoiled fist 50, 8.5)
+  { dx: -1.5, dy: -22.5, rotRad: -1.02 }, // 7: cheer (sword crossguard seated flush atop raised fist 58.5, 4.5!)
 ];
 
 export interface ResolvedPuppetPose {
@@ -573,7 +573,7 @@ export function renderPuppet(
     relTorsoY,
   );
 
-  // 6. ROYAL CROWN (FRONTMOST, slightly tilted counter-clockwise flush above pompadour!)
+  // 6. ROYAL CROWN (FRONTMOST, full-width slightly tilted flush above pompadour — matches goker's reference!)
   if (actor.crownVisible) {
     options?.onDrawLayer?.("crown");
     const hs = parts.head.scale ?? 1;
@@ -586,7 +586,7 @@ export function renderPuppet(
     ctx.translate(crownBaseX - relNeckX, crownBaseY - relNeckY);
 
     if (crownImg) {
-      // Subtle counter-clockwise tilt matching goker's crowned King reference!
+      // Exact full-width counter-clockwise tilt matching goker's crowned King reference!
       ctx.rotate(-0.045);
       const cw = 80 * hs;
       const ch = 50 * hs;

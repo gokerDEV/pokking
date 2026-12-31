@@ -15,7 +15,13 @@
     "noUnusedParameters": true,
     "baseUrl": ".",
     "paths": {
-      "@/*": ["src/*"]
+      "@/*": ["src/*"],
+      "@goker/game": ["vendor/game/src/index.ts"],
+      "@goker/game/puppet": ["vendor/game/src/puppet/index.ts"],
+      "@goker/game/world": ["vendor/game/src/world/index.ts"],
+      "@goker/game/director": ["vendor/game/src/director/index.ts"],
+      "@goker/game/recorder": ["vendor/game/src/recorder/index.ts"],
+      "@goker/game/mcp": ["vendor/game/src/mcp/server.ts"]
     }
   },
   "include": ["src"]

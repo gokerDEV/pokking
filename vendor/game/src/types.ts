@@ -271,6 +271,8 @@ export interface BeatCommand {
     | "emote"
     | "turn"
     | "equip"
+    | "defeat"
+    | "collect"
     | "camera"
     | "wait";
   /** Action-specific parameters. */
@@ -284,6 +286,7 @@ export interface BeatCommand {
   emotion?: PuppetEmotion;
   emote?: PuppetEmote;
   visible?: boolean;
+  relicId?: string;
   zoom?: number;
   shake?: number;
 }
@@ -295,6 +298,8 @@ export interface StoryActorSpec {
   facing: Facing;
   scale?: number;
   propVisible?: boolean;
+  crownVisible?: boolean;
+  weaponId?: string;
 }
 
 export interface StoryScript {

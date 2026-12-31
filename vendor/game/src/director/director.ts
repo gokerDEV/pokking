@@ -15,11 +15,13 @@ import type {
   PuppetSpec,
   RealmTheme,
   StoryScript,
+  WeaponPickupRuntime,
   WorldEvent,
 } from "../types";
 import { FIXED_FPS, GRAVITY, JUMP_VELOCITY, createPuppetRuntime } from "../world/physics";
 import { REALMS } from "../world/realms";
-import { renderStage } from "../world/stage";
+import { renderRelicPickup, renderStage } from "../world/stage";
+import { getRelicById } from "../world/weapons";
 
 export function getAspectDimensions(aspect: AspectPreset): {
   width: number;
@@ -53,7 +55,9 @@ export class StoryDirector {
   boilCounter = 0;
 
   actors: PuppetRuntime[] = [];
+  pickups: WeaponPickupRuntime[] = [];
   pops: FloatingPop[] = [];
+  relicImageBase = "/images/drops";
   camera: CameraState = {
     x: 0,
     y: 0,
@@ -65,6 +69,8 @@ export class StoryDirector {
   private executedBeats = new Set<number>();
   private walks: ActiveWalk[] = [];
   private popSeq = 0;
+  private pickupSeq = 0;
+  private xScale = 1;
 
   constructor(opts: {
     script: StoryScript;
@@ -91,12 +97,13 @@ export class StoryDirector {
     this.finished = false;
     this.executedBeats.clear();
     this.walks = [];
+    this.pickups = [];
     this.pops = [];
     this.camera = { x: 0, y: 0, zoom: 1, shakeTicks: 0, shakeIntensity: 0 };
 
     // Scale cast X positions gently if script was authored for landscape and played in 9:16
     const maxAuthorX = Math.max(720, ...this.script.cast.map((c) => c.x + 120));
-    const xScale =
+    this.xScale =
       this.script.aspect === "9:16" && maxAuthorX > this.width
         ? (this.width - 120) / maxAuthorX
         : 1;
@@ -106,11 +113,13 @@ export class StoryDirector {
         id: c.alias,
         specId: c.specId,
         role: "npc",
-        x: Math.round(c.x * xScale),
+        x: Math.round(c.x * this.xScale),
         y: this.groundY,
         facing: c.facing,
         scale: (c.scale ?? 1) * (this.script.aspect === "9:16" ? 1.35 : 1.25),
-        propVisible: c.propVisible ?? false,
+        propVisible: c.propVisible ?? Boolean(c.weaponId),
+        crownVisible: c.crownVisible ?? false,
+        weaponId: c.weaponId,
       }),
     );
   }
@@ -163,6 +172,7 @@ export class StoryDirector {
     // Step actors physics & timers
     for (const actor of this.actors) {
       actor.idleTicks++;
+      if (actor.dying && actor.dyingTicks > 0) actor.dyingTicks--;
       if (actor.pokeTicks > 0) actor.pokeTicks--;
       if (actor.emotionTicks > 0) {
         actor.emotionTicks--;
@@ -191,6 +201,18 @@ export class StoryDirector {
         !this.walks.some((w) => w.actorId === actor.id)
       ) {
         actor.activity = "idle";
+      }
+    }
+
+    for (const pk of this.pickups) {
+      pk.bobTick++;
+      if (pk.y < this.groundY - 26 || pk.vy < 0) {
+        pk.y += pk.vy;
+        pk.vy += GRAVITY * 0.6;
+        if (pk.y >= this.groundY - 26) {
+          pk.y = this.groundY - 26;
+          pk.vy = 0;
+        }
       }
     }
 
@@ -256,7 +278,7 @@ export class StoryDirector {
           actorId: actor.id,
           direction: beat.direction ?? actor.facing,
           remainingTicks: ticks,
-          speed: 6.2,
+          speed: 6.2 * this.xScale,
         });
         break;
       }
@@ -333,6 +355,57 @@ export class StoryDirector {
         actor.propVisible = beat.visible ?? true;
         break;
       }
+      case "defeat": {
+        actor.dying = true;
+        actor.dyingTicks = 24;
+        actor.emotion = "dizzy";
+        actor.emotionTicks = 30;
+        actor.vy = -8.5;
+        actor.grounded = false;
+        this.pops.push({
+          id: `pop-${++this.popSeq}`,
+          x: actor.x,
+          y: actor.y - 155,
+          vy: -1.5,
+          text: "KO!",
+          color: "#ef4444",
+          remainingTicks: 28,
+          totalTicks: 28,
+        });
+        this.onEvent?.({ type: "enemy_down", actorId: actor.id });
+        if (beat.relicId) {
+          this.pickups.push({
+            id: `story-relic-${++this.pickupSeq}`,
+            kind: "relic",
+            relicId: beat.relicId,
+            x: actor.x,
+            y: this.groundY - 46,
+            vy: -10.5,
+            bobTick: 0,
+          });
+        }
+        break;
+      }
+      case "collect": {
+        const picked = this.pickups.shift();
+        const relic = picked?.relicId ? getRelicById(picked.relicId) : undefined;
+        this.pops.push({
+          id: `pop-${++this.popSeq}`,
+          x: actor.x,
+          y: actor.y - 165,
+          vy: -1.4,
+          text: relic ? `${relic.name.toUpperCase()}!` : "RELIC SECURED!",
+          color: "#FBB040",
+          remainingTicks: 34,
+          totalTicks: 34,
+        });
+        this.onEvent?.({
+          type: "relic_pickup",
+          actorId: actor.id,
+          relicId: picked?.relicId,
+        });
+        break;
+      }
       default:
         break;
     }
@@ -369,7 +442,25 @@ export class StoryDirector {
       getImage,
     });
 
+    for (const pk of this.pickups) {
+      if (pk.kind !== "relic") continue;
+      const relic = getRelicById(pk.relicId);
+      if (!relic) continue;
+      const relicImg =
+        getImage(`${this.relicImageBase}/${relic.id}.png`) ?? getImage(relic.src);
+      renderRelicPickup(
+        ctx,
+        pk.x - this.camera.x,
+        pk.y,
+        pk.bobTick,
+        relic.name,
+        relic.realmIndex + 1,
+        relicImg,
+      );
+    }
+
     for (const actor of this.actors) {
+      if (actor.dying && actor.dyingTicks <= 0) continue;
       renderPuppet(ctx, actor, this.getSpec(actor.specId), getImage);
     }
 
