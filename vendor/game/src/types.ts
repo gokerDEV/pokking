@@ -437,6 +437,7 @@ export interface WorldEvent {
   actorId?: string;
   weaponId?: string;
   relicId?: string;
+  text?: string;
   audioUrl?: string;
   onAudioLoadedDurationSec?: (durationSec: number) => void;
   onAudioEnded?: () => void;

@@ -14,8 +14,13 @@ import {
   AI_STORY_SCRIPT_PROMPT,
   CHARACTER_V1_JSON_SCHEMA,
   PART_FRAME_LABELS,
+  POKSCRIPT_ACTIONS,
+  POKSCRIPT_EMOTES,
+  POKSCRIPT_EMOTIONS,
   PUPPET_LAYER_ORDER,
   REALM_ORDER,
+  REALM_RELICS,
+  REALM_RELIC_ORDER,
   REALM_WEAPONS,
   type PartSlot,
   buildArtDirectionGuideSvg,
@@ -29,7 +34,7 @@ import {
 } from "@goker/game";
 
 const SPEC_VERSION = "1.0";
-const SPEC_REVISION = "2026-12-31.2";
+const SPEC_REVISION = "2026-12-31.3";
 const BASE_URL = "https://pokking.com";
 const PUBLIC_DIR = resolve(import.meta.dir, "../public");
 const DOCS_DIR = join(PUBLIC_DIR, "docs");
@@ -431,7 +436,7 @@ Follow this exact procedure whenever a user asks you to create a new POKKING cha
 10. **Return the downloadable \`.pok.zip\` archive** (or fallback self-contained \`.pok.json\`) to the user.
 `;
 
-const docPokscript = `# POKKING POKSCRIPT v1 Story & WebM Syntax
+const docPokscript = `# POKKING POKSCRIPT v1 Story & MP4/WebM Syntax
 
 Specification version: ${SPEC_VERSION} | Revision: ${SPEC_REVISION}
 
@@ -439,16 +444,33 @@ Specification version: ${SPEC_VERSION} | Revision: ${SPEC_REVISION}
 | Aspect Preset | Canvas Size | Ground Line (\`groundY\`) | Safe Cast \`x\` Range | Walk Speed |
 | --- | --- | --- | --- | --- |
 | \`16:9\` (Landscape) | \`1280 x 720\` | \`620\` | \`120 .. 1160\` | \`186 px/sec\` (\`6.2 px/tick @ 30fps\`) |
-| \`9:16\` (Vertical Shorts/Reels) | \`720 x 1280\` | \`960\` | \`100 .. 620\` | \`186 px/sec\` (\`6.2 px/tick @ 30fps\`) |
+| \`9:16\` (Vertical Shorts/Reels) | \`720 x 1280\` | \`960\` | \`100 .. 620\` | \`186 px/sec\` (auto-scaled to viewport) |
 
 ## Built-in Roster Character IDs
 ${rosterSummaryLines}
+
+## Valid \`react\` Emotions (Head Expressions)
+${POKSCRIPT_EMOTIONS.map((e) => `\`${e}\``).join(", ")}
+
+## Valid \`emote\` Actions (Arm/Body Emotes)
+${POKSCRIPT_EMOTES.map((e) => `\`${e}\``).join(", ")}
+
+## Valid Timed Beat Actions
+${POKSCRIPT_ACTIONS.map((a) => `\`${a}\``).join(", ")}
+
+## Valid Weapon IDs (\`cast\` \`weapon:<id>\`)
+${Object.values(REALM_WEAPONS)
+  .map((w) => `- \`${w.id}\` — ${w.name} (+${w.bonusDamage} DMG, +${w.bonusReach}px reach)`)
+  .join("\n")}
+
+## Valid Boss Relic IDs (\`defeat relic:<id>\`)
+${REALM_RELIC_ORDER.map((rid) => `- \`${rid}\` — ${REALM_RELICS[rid].name} (${REALM_RELICS[rid].realmId})`).join("\n")}
 
 ## Syntax Reference
 ${AI_STORY_SCRIPT_PROMPT}
 
 ## Voice Audio Sync Extension
-Attach any reachable \`.mp3\`, \`.wav\`, or \`.ogg\` file to a \`say\` line so the speech bubble and mouth animation stay synced to the real audio duration (and record into WebM):
+Attach any reachable \`.mp3\`, \`.wav\`, or \`.ogg\` file to a \`say\` line so the speech bubble and mouth animation stay synced to the real audio duration (and record into MP4/WebM):
 
 \`\`\`text
 0.8s hero say "They poked everything!" audio:https://example.com/line1.mp3
@@ -521,6 +543,16 @@ Give this URL and any character concept to ChatGPT, Gemini, or Claude to generat
   }
 }
 \`\`\`
+
+### POKSCRIPT v1 Story Quick Reference
+- **Roster IDs:** ${Object.keys(builtins).map((id) => `\`${id}\``).join(", ")}
+- **\`react\` Emotions:** ${POKSCRIPT_EMOTIONS.map((e) => `\`${e}\``).join(", ")}
+- **\`emote\` Actions:** ${POKSCRIPT_EMOTES.map((e) => `\`${e}\``).join(", ")}
+- **Beat Actions:** ${POKSCRIPT_ACTIONS.map((a) => `\`${a}\``).join(", ")}
+- **Cast Flags:** \`x:<px>\`, \`face:left|right\`, \`scale:<num>\`, \`prop:on|off\`, \`crown:on|off\`, \`weapon:<id>\`
+- **Realms:** ${REALM_ORDER.map((r) => `\`${r}\``).join(", ")}
+- **Weapons:** ${Object.keys(REALM_WEAPONS).map((w) => `\`${w}\``).join(", ")}
+- **Relics (\`defeat relic:<id>\`):** ${REALM_RELIC_ORDER.map((r) => `\`${r}\``).join(", ")}
 
 ---
 

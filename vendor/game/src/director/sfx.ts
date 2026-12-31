@@ -8,7 +8,9 @@ import type { WorldEvent } from "../types";
 export class CartoonSfx {
   private ctx: AudioContext | null = null;
   private mediaDest: MediaStreamAudioDestinationNode | null = null;
+  private keepAliveNode: ConstantSourceNode | null = null;
   private activeVoice: HTMLAudioElement | null = null;
+  private activeBufferSource: AudioBufferSourceNode | null = null;
   muted = false;
 
   private ensureContext(): AudioContext | null {
@@ -32,8 +34,60 @@ export class CartoonSfx {
     if (!ctx) return null;
     if (!this.mediaDest) {
       this.mediaDest = ctx.createMediaStreamDestination();
+      // Keep-alive silent signal ensures continuous AAC/Opus audio frames during MP4/WebM recording
+      try {
+        const silent = ctx.createConstantSource();
+        silent.offset.value = 0;
+        const zeroGain = ctx.createGain();
+        zeroGain.gain.value = 0;
+        silent.connect(zeroGain);
+        zeroGain.connect(this.mediaDest);
+        silent.start();
+        this.keepAliveNode = silent;
+        void this.keepAliveNode;
+      } catch {
+        // Ignore if ConstantSourceNode is unavailable
+      }
     }
     return this.mediaDest.stream;
+  }
+
+  /** Decodes raw MP3/WAV/OGG bytes into a sample-accurate Web Audio AudioBuffer. */
+  async decodeAudioBuffer(data: ArrayBuffer): Promise<AudioBuffer | null> {
+    const ctx = this.ensureContext();
+    if (!ctx) return null;
+    try {
+      // Slice creates a fresh copy because decodeAudioData detaches its input buffer
+      return await ctx.decodeAudioData(data.slice(0));
+    } catch {
+      return null;
+    }
+  }
+
+  /**
+   * Plays a pre-decoded voice AudioBuffer with zero latency, routing to both
+   * speakers (unless muted) and the active MP4/WebM MediaStream recording track!
+   */
+  playAudioBuffer(buffer: AudioBuffer, onEnded?: () => void): void {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    this.stopVoice();
+    const src = ctx.createBufferSource();
+    src.buffer = buffer;
+    if (!this.muted) {
+      src.connect(ctx.destination);
+    }
+    if (this.mediaDest) {
+      src.connect(this.mediaDest);
+    }
+    this.activeBufferSource = src;
+    src.onended = () => {
+      if (this.activeBufferSource === src) {
+        this.activeBufferSource = null;
+      }
+      onEnded?.();
+    };
+    src.start(0);
   }
 
   playEvent(event: WorldEvent): void {
@@ -49,6 +103,16 @@ export class CartoonSfx {
   }
 
   stopVoice(): void {
+    if (this.activeBufferSource) {
+      try {
+        this.activeBufferSource.onended = null;
+        this.activeBufferSource.stop();
+        this.activeBufferSource.disconnect();
+      } catch {
+        // ignore
+      }
+      this.activeBufferSource = null;
+    }
     if (this.activeVoice) {
       try {
         this.activeVoice.pause();

@@ -23,7 +23,7 @@ export interface ScriptParseResult {
   issues: ScriptParseIssue[];
 }
 
-const VALID_EMOTIONS = new Set<PuppetEmotion>([
+export const POKSCRIPT_EMOTIONS: readonly PuppetEmotion[] = [
   "neutral",
   "blink",
   "talkHalf",
@@ -32,15 +32,35 @@ const VALID_EMOTIONS = new Set<PuppetEmotion>([
   "surprised",
   "angry",
   "dizzy",
-]);
+] as const;
 
-const VALID_EMOTES = new Set<PuppetEmote>([
+export const POKSCRIPT_EMOTES: readonly PuppetEmote[] = [
   "none",
   "point",
   "wave",
   "hurt",
   "cheer",
-]);
+] as const;
+
+export const POKSCRIPT_ACTIONS = [
+  "enter",
+  "walk",
+  "jump",
+  "poke",
+  "say",
+  "react",
+  "emote",
+  "turn",
+  "equip",
+  "defeat",
+  "collect",
+  "camera",
+  "wait",
+] as const;
+
+const VALID_EMOTIONS = new Set<PuppetEmotion>(POKSCRIPT_EMOTIONS);
+
+const VALID_EMOTES = new Set<PuppetEmote>(POKSCRIPT_EMOTES);
 
 function parseSec(token: string | undefined, fallback: number): number {
   if (!token) return fallback;

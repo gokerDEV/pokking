@@ -1,6 +1,6 @@
 # POKKING AI Character Generation Workflow (v1.0)
 
-Specification version: 1.0 | Revision: 2026-12-31.2
+Specification version: 1.0 | Revision: 2026-12-31.3
 
 Follow this exact procedure whenever a user asks you to create a new POKKING character.
 

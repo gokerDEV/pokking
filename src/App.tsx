@@ -89,7 +89,7 @@ export function App() {
               { id: "lab" as const, label: "Character Lab", icon: Palette },
               {
                 id: "story" as const,
-                label: "Story & WebM",
+                label: "Story & MP4",
                 icon: Clapperboard,
               },
             ].map((item) => {

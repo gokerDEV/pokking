@@ -825,18 +825,24 @@ aspect: 9:16   (or 16:9)
 realm: skyfall-meadow   (options: skyfall-meadow, copper-canyon, foggy-pinewoods, amber-ruins, iron-bridge, crimson-wastes, obsidian-gate, the-citadel)
 
 cast:
-  hero: king_classic @ x:200 face:right
-  rival: shadow_raider @ x:520 face:left
+  hero: king_classic @ x:240 face:right crown:on weapon:sacred_scepter
+  boss: boss_basin @ x:840 face:left
+  (optional cast flags: x:<px> face:left|right scale:<num> prop:on|off crown:on|off weapon:<weaponId>)
 
 Timed beats (seconds + actor + command):
-  0.0s hero enter sky          (enter: sky | left | right)
-  0.8s hero say "Hello!" 1.8s  (speech bubble + automatic mouth animation)
-  2.7s hero walk right 1.2s    (walk: left | right + duration)
-  4.0s hero poke               (signature forward poke!)
-  4.1s rival react surprised 1.0s  (react: neutral|grin|surprised|angry|dizzy)
-  4.2s rival jump
-  4.5s rival say "HEY!" 1.5s
-  6.0s hero emote cheer 1.2s   (emote: point|wave|hurt|cheer)
-  6.0s camera shake 0.4s       (camera: shake <dur> | zoom <factor>)
+  0.0s hero enter sky               (enter: sky | left | right)
+  0.8s hero say "Hello!" 1.8s       (speech bubble + automatic mouth animation + optional audio:<url>)
+  2.7s hero walk right 1.2s         (walk: left | right + duration)
+  4.0s hero poke                    (signature forward poke!)
+  4.1s boss react surprised 1.0s    (react emotions: neutral | blink | talkHalf | talkWide | grin | surprised | angry | dizzy)
+  4.2s boss jump
+  4.5s boss say "HEY!" 1.5s
+  5.2s boss turn right              (turn: left | right)
+  5.5s hero equip on                (equip: on | off)
+  6.0s boss defeat relic:relic_barrel (defeat + optional relic:<relicId> drop)
+  7.0s hero collect                 (collect dropped relic)
+  7.4s hero emote cheer 1.2s        (emote: none | point | wave | hurt | cheer)
+  7.4s camera shake 0.4s            (camera: shake <dur> | zoom <factor>)
+  8.0s hero wait 0.5s
 
 Skit idea: [DESCRIBE YOUR COMEDY SKIT OR STORY HERE]`;

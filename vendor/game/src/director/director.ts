@@ -317,9 +317,10 @@ export class StoryDirector {
         this.onEvent?.({
           type: "talk",
           actorId: actor.id,
+          text: beat.text,
           audioUrl: beat.audioUrl,
           onAudioLoadedDurationSec: (durSec) => {
-            if (actor.speech && actor.speech.audioUrl === beat.audioUrl) {
+            if (actor.speech && actor.speech.text === (beat.text ?? "...")) {
               const syncedTicks = Math.max(15, Math.ceil(durSec * FIXED_FPS) + 4);
               actor.speech.remainingTicks = syncedTicks;
               actor.speech.totalTicks = syncedTicks;
@@ -329,7 +330,7 @@ export class StoryDirector {
             }
           },
           onAudioEnded: () => {
-            if (actor.speech && actor.speech.audioUrl === beat.audioUrl) {
+            if (actor.speech && actor.speech.text === (beat.text ?? "...")) {
               actor.speech.remainingTicks = 2;
               actor.speech.awaitingAudio = false;
             }

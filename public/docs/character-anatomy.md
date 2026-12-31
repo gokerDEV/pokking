@@ -1,6 +1,6 @@
 # POKKING Character Anatomy & Assembly Specification (v1.0)
 
-Specification version: 1.0 | Revision: 2026-12-31.2
+Specification version: 1.0 | Revision: 2026-12-31.3
 
 Visual Reference:
 - Assembly Blueprint PNG: https://pokking.com/guides/assembly.png

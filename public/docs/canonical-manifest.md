@@ -1,6 +1,6 @@
 # POKKING Canonical Character Manifest (`king_classic`)
 
-Specification version: 1.0 | Revision: 2026-12-31.2
+Specification version: 1.0 | Revision: 2026-12-31.3
 Machine-readable JSON Schema: https://pokking.com/schemas/character.v1.schema.json
 Direct Manifest JSON: https://pokking.com/packs/king_classic/character.json
 Downloadable Pack (.pok.zip): https://pokking.com/packs/king_classic/king_classic.pok.zip

@@ -1,6 +1,6 @@
 # POKKING | AI Character & Story Creation Entry Point (llms.txt)
 
-Specification version: 1.0 | Revision: 2026-12-31.2
+Specification version: 1.0 | Revision: 2026-12-31.3
 
 POKKING (https://pokking.com) is a 2D playable cartoon, modular character lab, and browser WebM story studio powered by `@goker/game`.
 Give this URL and any character concept to ChatGPT, Gemini, or Claude to generate a ready-to-import `.pok.zip` character pack (or fallback inline-SVG `.pok.json`) or a `POKSCRIPT v1` cartoon skit.
@@ -46,6 +46,16 @@ Give this URL and any character concept to ChatGPT, Gemini, or Claude to generat
   }
 }
 ```
+
+### POKSCRIPT v1 Story Quick Reference
+- **Roster IDs:** `king_classic`, `boss_basin`, `boss_dust`, `boss_mist`, `boss_tropics`, `boss_rivers`, `boss_savanna`, `boss_quay`, `boss_harbor`, `foe_basin_a`, `foe_basin_b`, `foe_dust_a`, `foe_dust_b`, `foe_mist_a`, `foe_mist_b`, `foe_tropics_a`, `foe_tropics_b`, `foe_rivers_a`, `foe_rivers_b`, `foe_savanna_a`, `foe_savanna_b`, `foe_quay_a`, `foe_quay_b`, `foe_harbor_a`, `foe_harbor_b`, `shadow_raider`, `citadel_boss`, `princess_nova`, `cyber_pigeon`
+- **`react` Emotions:** `neutral`, `blink`, `talkHalf`, `talkWide`, `grin`, `surprised`, `angry`, `dizzy`
+- **`emote` Actions:** `none`, `point`, `wave`, `hurt`, `cheer`
+- **Beat Actions:** `enter`, `walk`, `jump`, `poke`, `say`, `react`, `emote`, `turn`, `equip`, `defeat`, `collect`, `camera`, `wait`
+- **Cast Flags:** `x:<px>`, `face:left|right`, `scale:<num>`, `prop:on|off`, `crown:on|off`, `weapon:<id>`
+- **Realms:** `skyfall-meadow`, `copper-canyon`, `foggy-pinewoods`, `amber-ruins`, `iron-bridge`, `crimson-wastes`, `obsidian-gate`, `the-citadel`
+- **Weapons:** `wooden_stick`, `oak_stick`, `copper_pipe`, `pine_branch`, `stone_mace`, `iron_crowbar`, `crimson_pike`, `obsidian_halberd`, `sacred_scepter`
+- **Relics (`defeat relic:<id>`):** `relic_barrel`, `relic_derrick`, `relic_key`, `relic_banana`, `relic_decree`, `relic_canister`, `relic_ingot`, `relic_charter`
 
 ---
 
