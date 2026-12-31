@@ -29,7 +29,7 @@ import {
 } from "@goker/game";
 
 const SPEC_VERSION = "1.0";
-const SPEC_REVISION = "2026-12-31";
+const SPEC_REVISION = "2026-12-31.2";
 const BASE_URL = "https://pokking.com";
 const PUBLIC_DIR = resolve(import.meta.dir, "../public");
 const DOCS_DIR = join(PUBLIC_DIR, "docs");
@@ -223,11 +223,11 @@ Visual Reference:
 - **Per-Frame Coordinates:** Every \`parts.<slot>.pivot\` and root-level \`sockets.<name>\` uses **top-left \`(0, 0)\`** inside a **single frame cell** (NOT the full 8-frame strip width). \`+X\` goes right, \`+Y\` goes down.
 - **Puppet World Origin & Exact Ground Line:** The assembled puppet's world origin is **feet-center \`(0, 0)\`** on the ground line.
   - Engine formula: \`legsBottomFromHip = (parts.legs.frameHeight - parts.legs.pivot.y) * (parts.legs.scale ?? 1)\`.
-  - With canonical \`legs\` (\`frameHeight = 36\`, \`pivot.y = 6\`), \`y = 36\` (bottom edge of the \`76x36\` frame) sits **exactly on world ground \`y = 0\`**.
-  - Draw standing boot soles along \`y = 32..35\` (so a 3px cream outline reaches \`y = 36\` cleanly without clipping or floating).
+  - With canonical \`legs\` (\`frameHeight = 36\`, \`pivot.y = 4\`), \`y = 36\` (bottom edge of the \`76x36\` frame, \`32px\` below hip) sits **exactly on world ground \`y = 0\`**.
+  - Draw standing boot soles along \`y = 32..35\` (so the outer ~\`2.5px\` cream sticker border reaches \`y = 36\` cleanly without clipping or floating).
 - **Torso Pivot vs Upper-Body Hip Rotation:**
   - \`parts.torso.pivot = { x: 39, y: 28 }\` is the local image draw anchor of the torso sprite itself.
-  - The entire upper-body group (\`prop\`, \`arm\`, \`torso\`, \`head\`) is translated to \`sockets.hip = { x: 38, y: 46 }\` and rotates gently around that hip pivot (\`torsoTiltRad\`) during walk, poke, crouch, and hurt.
+  - The entire upper-body group (\`prop\`, \`arm\`, \`head\`, \`torso\`, \`crown\`) is translated to \`sockets.hip = { x: 38, y: 46 }\` and rotates gently around that hip pivot (\`torsoTiltRad\`) during walk, poke, crouch, and hurt.
 - **Left-Facing Flip Transform:** Every sprite sheet MUST face **RIGHT (\`+X\`)**. When moving left, the engine mirrors the entire rig horizontally around feet-center using \`ctx.scale(-1, 1)\`.
 
 ## 2. Canonical Z-Order (Back to Front)
@@ -240,7 +240,7 @@ Exact render order in \`@goker/game\` (\`PUPPET_LAYER_ORDER\`):
 | 3 | \`arm\` | **DRAWN BEHIND TORSO!** Represents the far/left poking arm mounted at \`sockets.shoulder\`, so the foreground pocketed right arm on \`torso\` never creates a double-right-arm overlap. |
 | 4 | \`head\` | **DRAWN BEHIND TORSO!** Mounted to \`sockets.neck\` so the foreground jacket V-collar sits cleanly in front of the chin with zero gap. |
 | 5 | \`torso\` | Core body root sitting IN FRONT OF legs, arm, and head; slides cleanly DOWN (\`+20px\`) overlapping IN FRONT OF \`legs\` during crouch! |
-| 6 (Front) | \`crown\` | Frontmost 5-point Royal Crown worn slightly tilted (\`-3.5 deg\`) right above the pompadour (reclaimed physically from Citadel Boss!). |
+| 6 (Front) | \`crown\` | **Engine-managed campaign equipment layer** (NOT a user-defined character pack part). Do NOT generate \`sheets/crown.svg\` or \`parts.crown\`; the engine draws the tilted Royal Crown automatically when equipped. |
 
 ## 3. Exact Numeric Manifest Properties, Pivots & Sockets
 
@@ -327,10 +327,7 @@ Visual Reference Cards:
 
 ## Strict Visual Rules
 1. **Geometric Form:** Bold angular Bauhaus paper-cutout polygons (\`<polygon>\`, \`<rect>\`, crisp \`<path>\`). Prefer sharp straight edges and faceted silhouettes over organic brushwork.
-2. **Sticker Outline:** Wrap outer anatomical silhouettes in a warm cream sticker stroke:
-   - \`stroke="#fff8eb"\`
-   - \`stroke-width="3"\` to \`"4"\`
-   - \`stroke-linejoin="miter"\`
+2. **Sticker Outline (Behind-Fill Technique):** Render the warm-cream outer sticker outline **strictly behind** the flat polygon fills (duplicate silhouette \`<g>\` underneath with \`fill="#fff8eb" stroke="#fff8eb" stroke-width="5" stroke-linejoin="round"\`, or CSS \`paint-order: stroke fill\`). Because the fills cover the inner half of the \`5px\` stroke, the visible outer cream border is consistently **~\`2.5px\`** around the silhouette without eating into interior details.
 3. **Shading Technique:** Flat 2-tone cel shading using polygonal color blocks (e.g., \`jacket\` + \`jacketShadow\`).
 4. **Forbidden Effects:**
    - **Gradients:** Forbidden.
@@ -339,7 +336,7 @@ Visual Reference Cards:
 5. **Perspective & Camera Angle:** Pure flat 2D orthographic side-profile, facing **RIGHT (\`+X\`)**. Never draw 3/4 view or front-facing poses.
 6. **Pixel Proportions (122px total standing height):**
    - Standing collider: \`72px\` wide x \`122px\` tall.
-   - Expressive angular head (~\`64px\` visible), compact boxy torso (~\`46px\` visible), stubby boots (\`30px\` hip-to-ground, soles resting near \`y = 32..36\` in the \`76x36\` legs frame), and an extended reaching poke arm.
+   - Expressive angular head (~\`60px\` visible), compact boxy torso (~\`46px\` visible), stubby boots (\`32px\` hip-to-ground, \`pivot.y = 4\`, soles resting near \`y = 32..35\` in the \`76x36\` legs frame), and an extended reaching poke arm.
 7. **Palette Discipline:** Pick 5-7 high-contrast flat hex colors per character and keep those exact hex values identical across every frame.
 8. **Silhouette Identity:** Keep hair, hat, glasses, or signature silhouette geometry locked across all 8 frames so animations read as one cohesive puppet.
 `;
@@ -350,9 +347,11 @@ Reference Contact Sheet: ${BASE_URL}/packs/king_classic/animation-sheet.png
 
 ## 1. Frame Continuity Rules
 - **Frames are NOT independent character illustrations.** Every cell in a strip is a controlled pose delta of the exact same puppet.
-- **Head (frames 0-7):** Keep head contour, hair, and neck bottom locked around \`parts.head.pivot = { x: 40, y: 66 }\`. Change ONLY eyes, eyebrows, and mouth (plus subtle \`-10 deg\` tilt on \`7:dizzy\`).
-- **Torso & Legs Walk Sync (frames 1-6):** \`torso\` frames \`1..6\` and \`legs\` frames \`1..6\` advance on the **exact same \`walkPhase\` counter**. Keep torso sway subtle (\`+-2.5px\`) while legs complete a clean alternating stride loop with grounded feet touching \`y = 32..35\` inside the \`76x36\` cell.
-- **Jump & Crouch:** \`legs\` frame \`7:jump\` tucks boots up cleanly. During crouch (\`S\` / \`ArrowDown\`), the engine squashes \`legs\` vertically (\`0.72x\`) and drops the upper body by \`+18px\`.
+- **Head (frames 0-7):** Keep head contour, hair, and neck bottom locked around \`parts.head.pivot = { x: 34, y: 59 }\`. Change ONLY eyes, eyebrows, and mouth (plus subtle \`-10 deg\` tilt on \`7:dizzy\`).
+- **Torso & Legs Walk Sync (frames 0-7):** \`legs\` cycles smoothly through all 8 stride frames (\`0..7\`) while \`torso\` frames \`1..6\` advance on the **same \`walkPhase\` counter**. Keep torso sway subtle (\`+-1.8px\`) while legs complete a clean alternating heel-toe stride loop with grounded soles touching \`y = 32..35\` inside the \`76x36\` cell.
+- **Jump & Crouch:**
+  - **Jump:** \`legs\` frame \`7:jump\` points both boot toes cleanly downward (engine also tilts \`legs\` \`+0.18 rad\` clockwise and tucks \`legs\` \`-3.5px\` behind torso so there is zero hip gap in mid-air).
+  - **Crouch (\`S\` / \`ArrowDown\`):** \`legs\` stay planted cleanly with **no vertical squash** while the upper body (\`prop + arm + head + torso + crown\`) slides straight down by \`+20px\` overlapping IN FRONT OF \`legs\`.
 
 ## 2. Single-Frame (\`frames: 1\`) Fallback Behavior
 When a part declares \`frames: 1\`:
@@ -363,9 +362,9 @@ When a part declares \`frames: 1\`:
 
 ## 3. POKE Attack Timing & Reach
 - Total poke duration: \`12 ticks\` at \`30 FPS\` (\`0.40s\`).
-  - \`progress 0.00..0.25\`: Frame \`1:windup\` (\`armThrustX = -6px\`).
-  - \`progress 0.25..0.72\`: Frame \`2:POKE!\` (\`armThrustX = +18px\`, **active hitbox window**).
-  - \`progress 0.72..1.00\`: Frame \`3:recoil\` (\`armThrustX = +5px\`).
+  - \`progress 0.00..0.34\`: Frame \`1:windup\` (\`armThrustX = -2px\` on 8-frame arms; \`-6px\` on 1-frame arms).
+  - \`progress 0.34..0.72\`: Frame \`2:POKE!\` (\`armThrustX = +3px\` on 8-frame arms so sleeves never detach from shoulder; \`+16px\` on 1-frame arms; **active hitbox window**).
+  - \`progress 0.72..1.00\`: Frame \`3:recoil\` (\`armThrustX = 0px\` on 8-frame arms; \`+4px\` on 1-frame arms).
 - Maximum finger extension on \`arm\` frame \`2\` should reach \`x = 84..90\` inside the \`92x52\` cell without clipping past \`x = 92\`.
 - Base active poke hitbox extends \`pokeReach\` (\`56px\`) forward from the front collider edge, plus any picked-up realm weapon's \`bonusReach\` (\`+8px\` to \`+24px\`).
 `;
@@ -381,7 +380,7 @@ Downloadable Pack (.pok.zip): ${BASE_URL}/packs/king_classic/king_classic.pok.zi
 
 | Format | Best For | How Assets Are Stored |
 | --- | --- | --- |
-| **\`.pok.zip\`** (Primary Deliverable) | AI chats with file export, sharing, Character Lab drag-and-drop | Standard ZIP with **\`character.json\` at the ZIP root** (pointing to relative \`sheets/head.svg\` or \`sheets/head.png\`), \`sheets/*\`, \`preview.svg\` / \`preview.png\`. (Importer also tolerates a single top-level wrapper folder.) |
+| **\`.pok.zip\`** (Primary Deliverable) | AI chats with file export, sharing, Character Lab drag-and-drop | Standard ZIP with **Required:** \`character.json\` at the ZIP root + \`sheets/{head,torso,legs,arm}.{svg\|png}\` (and \`sheets/prop.{svg\|png}\` if \`parts.prop\` is declared). **Optional:** \`preview.svg\` / \`preview.png\`, \`animation-sheet.png\`, \`guides/*\`, \`AI-INSTRUCTIONS.md\`. (Importer also tolerates a single top-level wrapper folder.) |
 | **\`.pok.json\`** (Fallback Deliverable) | Chat runtimes without ZIP file creation | Single JSON file where every \`parts.<slot>.src\` is an inline \`data:image/svg+xml;utf8,...\` (with \`#\` encoded as \`%23\`) or \`data:image/png;base64,...\` URI. |
 
 ## Two-Stage Validation Model
@@ -410,15 +409,15 @@ Follow this exact procedure whenever a user asks you to create a new POKKING cha
 ## 10-Step Deterministic Workflow
 1. **Read the canonical specification** (${BASE_URL}/llms-full.txt or the inline summary in ${BASE_URL}/llms.txt).
 2. **Inspect the visual guides** (${BASE_URL}/guides/assembly.png, ${BASE_URL}/guides/do.png, ${BASE_URL}/guides/dont.png) if image browsing is available.
-3. **Design an original character** matching Bauhaus flat geometric paper-cutout style with \`#fff8eb\` 3-4px miter outlines, zero gradients, facing RIGHT.
-4. **Generate all required modular sprite sheets** (\`head\`, \`torso\`, \`legs\`, \`arm\`, optional \`prop\`):
+3. **Design an original character** matching Bauhaus flat geometric paper-cutout style with a behind-fill \`#fff8eb\` sticker outline (\`stroke-width="5"\`, \`stroke-linejoin="round"\` -> ~\`2.5px\` visible outer border), zero gradients, facing RIGHT.
+4. **Generate all required modular sprite sheets** (\`head\`, \`torso\`, \`legs\`, \`arm\`, optional \`prop\` — do NOT generate \`crown\`, which is an engine-managed equipment layer):
    - **Preferred (SVG Path):** Generate deterministic SVGs with \`xmlns="http://www.w3.org/2000/svg"\` and exact \`viewBox="0 0 W H"\` (\`640x76\`, \`624x56\`, \`608x36\`, \`736x52\`, \`64x28\`), transparent background, 8 equal horizontal cells using \`<g transform="translate(i * frameWidth, 0)">\`.
    - **Alternative (PNG Path):** Render transparent alpha PNGs whose aspect ratio matches \`(frameWidth * frames) : frameHeight\` (1x or 2x Retina) with zero gridlines, text, or drop shadows.
-5. **Preserve anchors, ground line, and Z-order:** Lock root-level \`sockets.neck (40,13.5)\`, \`sockets.shoulder (64,28)\`, \`sockets.hip (38,46)\`, \`sockets.hand (60,27)\`; keep boot soles along \`y = 32..36\` in \`legs\`; design \`arm\` and \`head\` to sit BEHIND \`torso\`.
+5. **Preserve anchors, ground line, and Z-order:** Lock root-level \`sockets.neck (40,13.5)\`, \`sockets.shoulder (64,28)\`, \`sockets.hip (38,46)\`, \`sockets.hand (60,27)\`; keep boot soles along \`y = 32..35\` in \`legs\`; design \`arm\` and \`head\` to sit BEHIND \`torso\`.
 6. **Create a schema-compliant \`character.json\`** matching ${BASE_URL}/schemas/character.v1.schema.json.
-7. **Render an assembled preview** (\`preview.svg\` / \`preview.png\`) using Z-order \`legs -> prop -> arm -> head -> torso -> crown\` and verify joints align cleanly.
+7. **Render an assembled preview** (\`preview.svg\` / \`preview.png\`) using Z-order \`legs -> prop -> arm -> head -> torso\` and verify joints align cleanly.
 8. **Run Stage 1 + Stage 2 validation** (schema check, pivots & sockets within frame bounds, every asset path present, no cell bleed).
-9. **Package the character as \`<id>.pok.zip\`** with \`character.json\` at the ZIP root alongside \`sheets/*\` and \`preview.svg\`.
+9. **Package the character as \`<id>.pok.zip\`** with **required** \`character.json\` at the ZIP root + \`sheets/*\` (plus **optional** \`preview.svg\` / \`preview.png\`).
 10. **Return the downloadable \`.pok.zip\` archive** (or fallback self-contained \`.pok.json\`) to the user.
 `;
 
@@ -478,13 +477,13 @@ Give this URL and any character concept to ChatGPT, Gemini, or Claude to generat
 
 ## Self-Sufficient Quick Technical Summary (Works Even Without Following Sub-Links)
 
-- **Z-Order (Back to Front):** \`${PUPPET_LAYER_ORDER.join(" -> ")}\` (**\`arm\` and \`head\` render BEHIND \`torso\`** so the foreground jacket V-collar sits cleanly in front of the chin and the pocketed arm never overlaps into two right arms; NO ground shadow).
+- **Z-Order (Back to Front):** \`${PUPPET_LAYER_ORDER.join(" -> ")}\` (**\`arm\` and \`head\` render BEHIND \`torso\`** so the foreground jacket V-collar sits cleanly in front of the chin and the pocketed arm never overlaps into two right arms; NO ground shadow). **Note:** \`crown\` is an engine-managed campaign equipment layer, NOT a user-defined character pack part (do NOT generate \`sheets/crown.svg\` or \`parts.crown\`).
 - **Orientation & Mirroring:** Draw ALL frames facing **RIGHT (\`+X\`)** on a **transparent background**; engine mirrors left with \`ctx.scale(-1, 1)\` around feet-center \`(0, 0)\`.
-- **Exact Ground Line:** In \`legs\` (\`76x36\`, \`pivot.y = 4\`), bottom edge \`y = 36\` sits directly on world ground \`y = 0\`. Draw standing boot soles along \`y = 32..35\`.
+- **Exact Ground Line:** In \`legs\` (\`76x36\`, \`pivot.y = 4\`), bottom edge \`y = 36\` (\`32px\` below hip) sits directly on world ground \`y = 0\`. Draw standing boot soles along \`y = 32..35\`.
 - **Root-Level \`sockets\` (local frame pixels, top-left \`0,0\`):**
   - \`sockets.neck = { x: 40, y: 13.5 }\` (in \`torso\` frame)
   - \`sockets.shoulder = { x: 64, y: 28 }\` (in \`torso\` frame)
-  - \`sockets.hip = { x: 38, y: 46 }\` (in \`torso\` frame; upper body rotates around hip & slides down over legs on crouch!)
+  - \`sockets.hip = { x: 38, y: 46 }\` (in \`torso\` frame; upper body rotates around hip & slides \`+20px\` down over stationary legs on crouch!)
   - \`sockets.hand = { x: 60, y: 27 }\` (in \`arm\` frame; handle-free weapons mount right at knuckles and track arm angle!)
 - **Part Dimensions, Allowed \`frames\`, and Pivots (1x logical px; 2x Retina PNGs scale automatically if aspect ratio matches):**
   - \`head\`: \`80x76\`, \`frames: 1|8\` (\`640x76\`), \`pivot: { x: 34, y: 59 }\` | \`0:idle, 1:blink, 2:talk1, 3:talk2, 4:grin, 5:shock, 6:angry, 7:dizzy\`
@@ -492,7 +491,7 @@ Give this URL and any character concept to ChatGPT, Gemini, or Claude to generat
   - \`legs\`: \`76x36\`, \`frames: 1|8\` (\`608x36\`), \`pivot: { x: 32, y: 4 }\` | \`0:idle, 1:walk1, 2:walk2, 3:walk3, 4:walk4, 5:walk5, 6:walk6, 7:jump\`
   - \`arm\`: \`92x52\`, \`frames: 1|8\` (\`736x52\`), \`pivot: { x: 12, y: 28 }\` | \`0:idle, 1:windup, 2:POKE!, 3:recoil, 4:point, 5:wave, 6:hurt, 7:cheer\`
   - \`prop\` (optional): \`64x28\`, \`frames: 1\` (const), \`pivot: { x: 2, y: 14 }\` | \`0:prop\` (handle-free knuckle mount!)
-- **SVG Art Rules (Primary Format):** \`<svg xmlns="http://www.w3.org/2000/svg" width="W" height="H" viewBox="0 0 W H">\`, flat Bauhaus polygons with an outer warm-cream sticker border (\`#fff8eb\`, ~\`2.6px\` outer stroke drawn strictly behind fills), NO gradients, NO shadows, NO cell bleed across \`i * frameWidth\`.
+- **SVG Art Rules (Primary Format):** \`<svg xmlns="http://www.w3.org/2000/svg" width="W" height="H" viewBox="0 0 W H">\`, flat Bauhaus polygons with a warm-cream sticker border drawn **strictly behind** fills (\`stroke="#fff8eb" stroke-width="5" stroke-linejoin="round"\` -> ~\`2.5px\` visible outer border), NO gradients, NO shadows, NO cell bleed across \`i * frameWidth\`.
 
 ### Minimal Valid \`character.json\` (place at ZIP root alongside \`sheets/\`)
 \`\`\`json

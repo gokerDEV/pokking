@@ -1,6 +1,6 @@
 # POKKING Canonical Character Manifest (`king_classic`)
 
-Specification version: 1.0 | Revision: 2026-12-31
+Specification version: 1.0 | Revision: 2026-12-31.2
 Machine-readable JSON Schema: https://pokking.com/schemas/character.v1.schema.json
 Direct Manifest JSON: https://pokking.com/packs/king_classic/character.json
 Downloadable Pack (.pok.zip): https://pokking.com/packs/king_classic/king_classic.pok.zip
@@ -9,7 +9,7 @@ Downloadable Pack (.pok.zip): https://pokking.com/packs/king_classic/king_classi
 
 | Format | Best For | How Assets Are Stored |
 | --- | --- | --- |
-| **`.pok.zip`** (Primary Deliverable) | AI chats with file export, sharing, Character Lab drag-and-drop | Standard ZIP with **`character.json` at the ZIP root** (pointing to relative `sheets/head.svg` or `sheets/head.png`), `sheets/*`, `preview.svg` / `preview.png`. (Importer also tolerates a single top-level wrapper folder.) |
+| **`.pok.zip`** (Primary Deliverable) | AI chats with file export, sharing, Character Lab drag-and-drop | Standard ZIP with **Required:** `character.json` at the ZIP root + `sheets/{head,torso,legs,arm}.{svg|png}` (and `sheets/prop.{svg|png}` if `parts.prop` is declared). **Optional:** `preview.svg` / `preview.png`, `animation-sheet.png`, `guides/*`, `AI-INSTRUCTIONS.md`. (Importer also tolerates a single top-level wrapper folder.) |
 | **`.pok.json`** (Fallback Deliverable) | Chat runtimes without ZIP file creation | Single JSON file where every `parts.<slot>.src` is an inline `data:image/svg+xml;utf8,...` (with `#` encoded as `%23`) or `data:image/png;base64,...` URI. |
 
 ## Two-Stage Validation Model

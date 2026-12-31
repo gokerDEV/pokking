@@ -1,6 +1,6 @@
 # POKKING Sprite Sheet Specification (v1.0)
 
-Specification version: 1.0 | Revision: 2026-12-31
+Specification version: 1.0 | Revision: 2026-12-31.2
 
 Canonical SVG & PNG Reference Sheets:
 - Head: https://pokking.com/packs/king_classic/sheets/head.svg | https://pokking.com/packs/king_classic/sheets/head.png | Guide: https://pokking.com/packs/king_classic/guides/head-guide.png

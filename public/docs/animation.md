@@ -4,9 +4,11 @@ Reference Contact Sheet: https://pokking.com/packs/king_classic/animation-sheet.
 
 ## 1. Frame Continuity Rules
 - **Frames are NOT independent character illustrations.** Every cell in a strip is a controlled pose delta of the exact same puppet.
-- **Head (frames 0-7):** Keep head contour, hair, and neck bottom locked around `parts.head.pivot = { x: 40, y: 66 }`. Change ONLY eyes, eyebrows, and mouth (plus subtle `-10 deg` tilt on `7:dizzy`).
-- **Torso & Legs Walk Sync (frames 1-6):** `torso` frames `1..6` and `legs` frames `1..6` advance on the **exact same `walkPhase` counter**. Keep torso sway subtle (`+-2.5px`) while legs complete a clean alternating stride loop with grounded feet touching `y = 32..35` inside the `76x36` cell.
-- **Jump & Crouch:** `legs` frame `7:jump` tucks boots up cleanly. During crouch (`S` / `ArrowDown`), the engine squashes `legs` vertically (`0.72x`) and drops the upper body by `+18px`.
+- **Head (frames 0-7):** Keep head contour, hair, and neck bottom locked around `parts.head.pivot = { x: 34, y: 59 }`. Change ONLY eyes, eyebrows, and mouth (plus subtle `-10 deg` tilt on `7:dizzy`).
+- **Torso & Legs Walk Sync (frames 0-7):** `legs` cycles smoothly through all 8 stride frames (`0..7`) while `torso` frames `1..6` advance on the **same `walkPhase` counter**. Keep torso sway subtle (`+-1.8px`) while legs complete a clean alternating heel-toe stride loop with grounded soles touching `y = 32..35` inside the `76x36` cell.
+- **Jump & Crouch:**
+  - **Jump:** `legs` frame `7:jump` points both boot toes cleanly downward (engine also tilts `legs` `+0.18 rad` clockwise and tucks `legs` `-3.5px` behind torso so there is zero hip gap in mid-air).
+  - **Crouch (`S` / `ArrowDown`):** `legs` stay planted cleanly with **no vertical squash** while the upper body (`prop + arm + head + torso + crown`) slides straight down by `+20px` overlapping IN FRONT OF `legs`.
 
 ## 2. Single-Frame (`frames: 1`) Fallback Behavior
 When a part declares `frames: 1`:
@@ -17,8 +19,8 @@ When a part declares `frames: 1`:
 
 ## 3. POKE Attack Timing & Reach
 - Total poke duration: `12 ticks` at `30 FPS` (`0.40s`).
-  - `progress 0.00..0.25`: Frame `1:windup` (`armThrustX = -6px`).
-  - `progress 0.25..0.72`: Frame `2:POKE!` (`armThrustX = +18px`, **active hitbox window**).
-  - `progress 0.72..1.00`: Frame `3:recoil` (`armThrustX = +5px`).
+  - `progress 0.00..0.34`: Frame `1:windup` (`armThrustX = -2px` on 8-frame arms; `-6px` on 1-frame arms).
+  - `progress 0.34..0.72`: Frame `2:POKE!` (`armThrustX = +3px` on 8-frame arms so sleeves never detach from shoulder; `+16px` on 1-frame arms; **active hitbox window**).
+  - `progress 0.72..1.00`: Frame `3:recoil` (`armThrustX = 0px` on 8-frame arms; `+4px` on 1-frame arms).
 - Maximum finger extension on `arm` frame `2` should reach `x = 84..90` inside the `92x52` cell without clipping past `x = 92`.
 - Base active poke hitbox extends `pokeReach` (`56px`) forward from the front collider edge, plus any picked-up realm weapon's `bonusReach` (`+8px` to `+24px`).

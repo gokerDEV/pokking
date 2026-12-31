@@ -1,6 +1,6 @@
 # POKKING Character Anatomy & Assembly Specification (v1.0)
 
-Specification version: 1.0 | Revision: 2026-12-31
+Specification version: 1.0 | Revision: 2026-12-31.2
 
 Visual Reference:
 - Assembly Blueprint PNG: https://pokking.com/guides/assembly.png
@@ -11,11 +11,11 @@ Visual Reference:
 - **Per-Frame Coordinates:** Every `parts.<slot>.pivot` and root-level `sockets.<name>` uses **top-left `(0, 0)`** inside a **single frame cell** (NOT the full 8-frame strip width). `+X` goes right, `+Y` goes down.
 - **Puppet World Origin & Exact Ground Line:** The assembled puppet's world origin is **feet-center `(0, 0)`** on the ground line.
   - Engine formula: `legsBottomFromHip = (parts.legs.frameHeight - parts.legs.pivot.y) * (parts.legs.scale ?? 1)`.
-  - With canonical `legs` (`frameHeight = 36`, `pivot.y = 6`), `y = 36` (bottom edge of the `76x36` frame) sits **exactly on world ground `y = 0`**.
-  - Draw standing boot soles along `y = 32..35` (so a 3px cream outline reaches `y = 36` cleanly without clipping or floating).
+  - With canonical `legs` (`frameHeight = 36`, `pivot.y = 4`), `y = 36` (bottom edge of the `76x36` frame, `32px` below hip) sits **exactly on world ground `y = 0`**.
+  - Draw standing boot soles along `y = 32..35` (so the outer ~`2.5px` cream sticker border reaches `y = 36` cleanly without clipping or floating).
 - **Torso Pivot vs Upper-Body Hip Rotation:**
   - `parts.torso.pivot = { x: 39, y: 28 }` is the local image draw anchor of the torso sprite itself.
-  - The entire upper-body group (`prop`, `arm`, `torso`, `head`) is translated to `sockets.hip = { x: 38, y: 46 }` and rotates gently around that hip pivot (`torsoTiltRad`) during walk, poke, crouch, and hurt.
+  - The entire upper-body group (`prop`, `arm`, `head`, `torso`, `crown`) is translated to `sockets.hip = { x: 38, y: 46 }` and rotates gently around that hip pivot (`torsoTiltRad`) during walk, poke, crouch, and hurt.
 - **Left-Facing Flip Transform:** Every sprite sheet MUST face **RIGHT (`+X`)**. When moving left, the engine mirrors the entire rig horizontally around feet-center using `ctx.scale(-1, 1)`.
 
 ## 2. Canonical Z-Order (Back to Front)
@@ -28,7 +28,7 @@ Exact render order in `@goker/game` (`PUPPET_LAYER_ORDER`):
 | 3 | `arm` | **DRAWN BEHIND TORSO!** Represents the far/left poking arm mounted at `sockets.shoulder`, so the foreground pocketed right arm on `torso` never creates a double-right-arm overlap. |
 | 4 | `head` | **DRAWN BEHIND TORSO!** Mounted to `sockets.neck` so the foreground jacket V-collar sits cleanly in front of the chin with zero gap. |
 | 5 | `torso` | Core body root sitting IN FRONT OF legs, arm, and head; slides cleanly DOWN (`+20px`) overlapping IN FRONT OF `legs` during crouch! |
-| 6 (Front) | `crown` | Frontmost 5-point Royal Crown worn slightly tilted (`-3.5 deg`) right above the pompadour (reclaimed physically from Citadel Boss!). |
+| 6 (Front) | `crown` | **Engine-managed campaign equipment layer** (NOT a user-defined character pack part). Do NOT generate `sheets/crown.svg` or `parts.crown`; the engine draws the tilted Royal Crown automatically when equipped. |
 
 ## 3. Exact Numeric Manifest Properties, Pivots & Sockets
 

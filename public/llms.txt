@@ -1,6 +1,6 @@
 # POKKING | AI Character & Story Creation Entry Point (llms.txt)
 
-Specification version: 1.0 | Revision: 2026-12-31
+Specification version: 1.0 | Revision: 2026-12-31.2
 
 POKKING (https://pokking.com) is a 2D playable cartoon, modular character lab, and browser WebM story studio powered by `@goker/game`.
 Give this URL and any character concept to ChatGPT, Gemini, or Claude to generate a ready-to-import `.pok.zip` character pack (or fallback inline-SVG `.pok.json`) or a `POKSCRIPT v1` cartoon skit.
@@ -12,13 +12,13 @@ Give this URL and any character concept to ChatGPT, Gemini, or Claude to generat
 
 ## Self-Sufficient Quick Technical Summary (Works Even Without Following Sub-Links)
 
-- **Z-Order (Back to Front):** `legs -> prop -> arm -> head -> torso -> crown` (**`arm` and `head` render BEHIND `torso`** so the foreground jacket V-collar sits cleanly in front of the chin and the pocketed arm never overlaps into two right arms; NO ground shadow).
+- **Z-Order (Back to Front):** `legs -> prop -> arm -> head -> torso -> crown` (**`arm` and `head` render BEHIND `torso`** so the foreground jacket V-collar sits cleanly in front of the chin and the pocketed arm never overlaps into two right arms; NO ground shadow). **Note:** `crown` is an engine-managed campaign equipment layer, NOT a user-defined character pack part (do NOT generate `sheets/crown.svg` or `parts.crown`).
 - **Orientation & Mirroring:** Draw ALL frames facing **RIGHT (`+X`)** on a **transparent background**; engine mirrors left with `ctx.scale(-1, 1)` around feet-center `(0, 0)`.
-- **Exact Ground Line:** In `legs` (`76x36`, `pivot.y = 4`), bottom edge `y = 36` sits directly on world ground `y = 0`. Draw standing boot soles along `y = 32..35`.
+- **Exact Ground Line:** In `legs` (`76x36`, `pivot.y = 4`), bottom edge `y = 36` (`32px` below hip) sits directly on world ground `y = 0`. Draw standing boot soles along `y = 32..35`.
 - **Root-Level `sockets` (local frame pixels, top-left `0,0`):**
   - `sockets.neck = { x: 40, y: 13.5 }` (in `torso` frame)
   - `sockets.shoulder = { x: 64, y: 28 }` (in `torso` frame)
-  - `sockets.hip = { x: 38, y: 46 }` (in `torso` frame; upper body rotates around hip & slides down over legs on crouch!)
+  - `sockets.hip = { x: 38, y: 46 }` (in `torso` frame; upper body rotates around hip & slides `+20px` down over stationary legs on crouch!)
   - `sockets.hand = { x: 60, y: 27 }` (in `arm` frame; handle-free weapons mount right at knuckles and track arm angle!)
 - **Part Dimensions, Allowed `frames`, and Pivots (1x logical px; 2x Retina PNGs scale automatically if aspect ratio matches):**
   - `head`: `80x76`, `frames: 1|8` (`640x76`), `pivot: { x: 34, y: 59 }` | `0:idle, 1:blink, 2:talk1, 3:talk2, 4:grin, 5:shock, 6:angry, 7:dizzy`
@@ -26,7 +26,7 @@ Give this URL and any character concept to ChatGPT, Gemini, or Claude to generat
   - `legs`: `76x36`, `frames: 1|8` (`608x36`), `pivot: { x: 32, y: 4 }` | `0:idle, 1:walk1, 2:walk2, 3:walk3, 4:walk4, 5:walk5, 6:walk6, 7:jump`
   - `arm`: `92x52`, `frames: 1|8` (`736x52`), `pivot: { x: 12, y: 28 }` | `0:idle, 1:windup, 2:POKE!, 3:recoil, 4:point, 5:wave, 6:hurt, 7:cheer`
   - `prop` (optional): `64x28`, `frames: 1` (const), `pivot: { x: 2, y: 14 }` | `0:prop` (handle-free knuckle mount!)
-- **SVG Art Rules (Primary Format):** `<svg xmlns="http://www.w3.org/2000/svg" width="W" height="H" viewBox="0 0 W H">`, flat Bauhaus polygons with an outer warm-cream sticker border (`#fff8eb`, ~`2.6px` outer stroke drawn strictly behind fills), NO gradients, NO shadows, NO cell bleed across `i * frameWidth`.
+- **SVG Art Rules (Primary Format):** `<svg xmlns="http://www.w3.org/2000/svg" width="W" height="H" viewBox="0 0 W H">`, flat Bauhaus polygons with a warm-cream sticker border drawn **strictly behind** fills (`stroke="#fff8eb" stroke-width="5" stroke-linejoin="round"` -> ~`2.5px` visible outer border), NO gradients, NO shadows, NO cell bleed across `i * frameWidth`.
 
 ### Minimal Valid `character.json` (place at ZIP root alongside `sheets/`)
 ```json

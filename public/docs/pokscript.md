@@ -1,6 +1,6 @@
 # POKKING POKSCRIPT v1 Story & WebM Syntax
 
-Specification version: 1.0 | Revision: 2026-12-31
+Specification version: 1.0 | Revision: 2026-12-31.2
 
 ## Stage Dimensions, Coordinates & Walk Speed
 | Aspect Preset | Canvas Size | Ground Line (`groundY`) | Safe Cast `x` Range | Walk Speed |
