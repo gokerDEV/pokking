@@ -1,0 +1,674 @@
+{
+  "boss_basin": {
+    "sockets": {
+      "neck": {
+        "x": 40,
+        "y": 10
+      },
+      "shoulder": {
+        "x": 53,
+        "y": 26
+      },
+      "hip": {
+        "x": 39,
+        "y": 45
+      },
+      "hand": {
+        "x": 57,
+        "y": 29
+      }
+    },
+    "headPivot": {
+      "x": 40,
+      "y": 72
+    },
+    "legsPivot": {
+      "x": 38.25,
+      "y": 7
+    }
+  },
+  "boss_dust": {
+    "sockets": {
+      "neck": {
+        "x": 40,
+        "y": 10
+      },
+      "shoulder": {
+        "x": 53,
+        "y": 26
+      },
+      "hip": {
+        "x": 39,
+        "y": 45
+      },
+      "hand": {
+        "x": 57,
+        "y": 29
+      }
+    },
+    "headPivot": {
+      "x": 40,
+      "y": 72
+    },
+    "legsPivot": {
+      "x": 38.25,
+      "y": 7
+    }
+  },
+  "boss_mist": {
+    "sockets": {
+      "neck": {
+        "x": 40,
+        "y": 10
+      },
+      "shoulder": {
+        "x": 53,
+        "y": 26
+      },
+      "hip": {
+        "x": 39,
+        "y": 45
+      },
+      "hand": {
+        "x": 57,
+        "y": 29
+      }
+    },
+    "headPivot": {
+      "x": 40,
+      "y": 72
+    },
+    "legsPivot": {
+      "x": 38.25,
+      "y": 7
+    }
+  },
+  "boss_tropics": {
+    "sockets": {
+      "neck": {
+        "x": 40,
+        "y": 10
+      },
+      "shoulder": {
+        "x": 55,
+        "y": 26
+      },
+      "hip": {
+        "x": 39,
+        "y": 45
+      },
+      "hand": {
+        "x": 57,
+        "y": 29
+      }
+    },
+    "headPivot": {
+      "x": 40,
+      "y": 72
+    },
+    "legsPivot": {
+      "x": 38,
+      "y": 7
+    }
+  },
+  "boss_rivers": {
+    "sockets": {
+      "neck": {
+        "x": 40,
+        "y": 10
+      },
+      "shoulder": {
+        "x": 55,
+        "y": 26
+      },
+      "hip": {
+        "x": 39,
+        "y": 45
+      },
+      "hand": {
+        "x": 57,
+        "y": 29
+      }
+    },
+    "headPivot": {
+      "x": 40,
+      "y": 72
+    },
+    "legsPivot": {
+      "x": 38.25,
+      "y": 7
+    }
+  },
+  "boss_savanna": {
+    "sockets": {
+      "neck": {
+        "x": 40,
+        "y": 10
+      },
+      "shoulder": {
+        "x": 58,
+        "y": 26
+      },
+      "hip": {
+        "x": 39,
+        "y": 48
+      },
+      "hand": {
+        "x": 57,
+        "y": 29
+      }
+    },
+    "headPivot": {
+      "x": 40,
+      "y": 72
+    },
+    "legsPivot": {
+      "x": 38,
+      "y": 20.5
+    }
+  },
+  "boss_quay": {
+    "sockets": {
+      "neck": {
+        "x": 40,
+        "y": 10
+      },
+      "shoulder": {
+        "x": 55,
+        "y": 26
+      },
+      "hip": {
+        "x": 39,
+        "y": 45
+      },
+      "hand": {
+        "x": 57,
+        "y": 29
+      }
+    },
+    "headPivot": {
+      "x": 40,
+      "y": 72
+    },
+    "legsPivot": {
+      "x": 38.25,
+      "y": 7
+    }
+  },
+  "boss_harbor": {
+    "sockets": {
+      "neck": {
+        "x": 40,
+        "y": 10
+      },
+      "shoulder": {
+        "x": 55,
+        "y": 26
+      },
+      "hip": {
+        "x": 39,
+        "y": 45
+      },
+      "hand": {
+        "x": 57,
+        "y": 29
+      }
+    },
+    "headPivot": {
+      "x": 40,
+      "y": 72
+    },
+    "legsPivot": {
+      "x": 38,
+      "y": 7
+    }
+  },
+  "foe_basin_a": {
+    "sockets": {
+      "neck": {
+        "x": 40,
+        "y": 10
+      },
+      "shoulder": {
+        "x": 57,
+        "y": 26
+      },
+      "hip": {
+        "x": 39,
+        "y": 45
+      },
+      "hand": {
+        "x": 57,
+        "y": 29
+      }
+    },
+    "headPivot": {
+      "x": 40,
+      "y": 72
+    },
+    "legsPivot": {
+      "x": 38,
+      "y": 7
+    }
+  },
+  "foe_basin_b": {
+    "sockets": {
+      "neck": {
+        "x": 40,
+        "y": 10
+      },
+      "shoulder": {
+        "x": 59,
+        "y": 26
+      },
+      "hip": {
+        "x": 39,
+        "y": 45
+      },
+      "hand": {
+        "x": 57,
+        "y": 29
+      }
+    },
+    "headPivot": {
+      "x": 40,
+      "y": 72
+    },
+    "legsPivot": {
+      "x": 38.25,
+      "y": 7
+    }
+  },
+  "foe_dust_a": {
+    "sockets": {
+      "neck": {
+        "x": 40,
+        "y": 10
+      },
+      "shoulder": {
+        "x": 60,
+        "y": 26
+      },
+      "hip": {
+        "x": 39,
+        "y": 45
+      },
+      "hand": {
+        "x": 57,
+        "y": 29
+      }
+    },
+    "headPivot": {
+      "x": 40,
+      "y": 72
+    },
+    "legsPivot": {
+      "x": 38.25,
+      "y": 7
+    }
+  },
+  "foe_dust_b": {
+    "sockets": {
+      "neck": {
+        "x": 40,
+        "y": 10
+      },
+      "shoulder": {
+        "x": 60,
+        "y": 26
+      },
+      "hip": {
+        "x": 39,
+        "y": 45
+      },
+      "hand": {
+        "x": 57,
+        "y": 29
+      }
+    },
+    "headPivot": {
+      "x": 40,
+      "y": 72
+    },
+    "legsPivot": {
+      "x": 38,
+      "y": 7
+    }
+  },
+  "foe_mist_a": {
+    "sockets": {
+      "neck": {
+        "x": 40,
+        "y": 11
+      },
+      "shoulder": {
+        "x": 60,
+        "y": 26
+      },
+      "hip": {
+        "x": 39,
+        "y": 45
+      },
+      "hand": {
+        "x": 57,
+        "y": 29
+      }
+    },
+    "headPivot": {
+      "x": 40,
+      "y": 72
+    },
+    "legsPivot": {
+      "x": 38,
+      "y": 8.5
+    }
+  },
+  "foe_mist_b": {
+    "sockets": {
+      "neck": {
+        "x": 40,
+        "y": 10
+      },
+      "shoulder": {
+        "x": 60,
+        "y": 26
+      },
+      "hip": {
+        "x": 39,
+        "y": 45
+      },
+      "hand": {
+        "x": 57,
+        "y": 29
+      }
+    },
+    "headPivot": {
+      "x": 40,
+      "y": 72
+    },
+    "legsPivot": {
+      "x": 38.25,
+      "y": 7
+    }
+  },
+  "foe_tropics_a": {
+    "sockets": {
+      "neck": {
+        "x": 40,
+        "y": 10
+      },
+      "shoulder": {
+        "x": 59,
+        "y": 26
+      },
+      "hip": {
+        "x": 39,
+        "y": 45
+      },
+      "hand": {
+        "x": 57,
+        "y": 29
+      }
+    },
+    "headPivot": {
+      "x": 40,
+      "y": 72
+    },
+    "legsPivot": {
+      "x": 38,
+      "y": 8
+    }
+  },
+  "foe_tropics_b": {
+    "sockets": {
+      "neck": {
+        "x": 40,
+        "y": 11
+      },
+      "shoulder": {
+        "x": 60,
+        "y": 26
+      },
+      "hip": {
+        "x": 39,
+        "y": 44
+      },
+      "hand": {
+        "x": 57,
+        "y": 29
+      }
+    },
+    "headPivot": {
+      "x": 40,
+      "y": 72
+    },
+    "legsPivot": {
+      "x": 38,
+      "y": 7
+    }
+  },
+  "foe_rivers_a": {
+    "sockets": {
+      "neck": {
+        "x": 40,
+        "y": 10
+      },
+      "shoulder": {
+        "x": 53,
+        "y": 26
+      },
+      "hip": {
+        "x": 39,
+        "y": 45
+      },
+      "hand": {
+        "x": 57,
+        "y": 29
+      }
+    },
+    "headPivot": {
+      "x": 40,
+      "y": 72
+    },
+    "legsPivot": {
+      "x": 38.25,
+      "y": 7
+    }
+  },
+  "foe_rivers_b": {
+    "sockets": {
+      "neck": {
+        "x": 40,
+        "y": 10
+      },
+      "shoulder": {
+        "x": 58,
+        "y": 26
+      },
+      "hip": {
+        "x": 39,
+        "y": 45
+      },
+      "hand": {
+        "x": 57,
+        "y": 29
+      }
+    },
+    "headPivot": {
+      "x": 40,
+      "y": 72
+    },
+    "legsPivot": {
+      "x": 38.25,
+      "y": 7
+    }
+  },
+  "foe_savanna_a": {
+    "sockets": {
+      "neck": {
+        "x": 40,
+        "y": 10
+      },
+      "shoulder": {
+        "x": 57,
+        "y": 26
+      },
+      "hip": {
+        "x": 39,
+        "y": 45
+      },
+      "hand": {
+        "x": 57,
+        "y": 29
+      }
+    },
+    "headPivot": {
+      "x": 40,
+      "y": 72
+    },
+    "legsPivot": {
+      "x": 38,
+      "y": 7
+    }
+  },
+  "foe_savanna_b": {
+    "sockets": {
+      "neck": {
+        "x": 40,
+        "y": 10
+      },
+      "shoulder": {
+        "x": 60,
+        "y": 26
+      },
+      "hip": {
+        "x": 39,
+        "y": 45
+      },
+      "hand": {
+        "x": 57,
+        "y": 29
+      }
+    },
+    "headPivot": {
+      "x": 40,
+      "y": 72
+    },
+    "legsPivot": {
+      "x": 38,
+      "y": 7
+    }
+  },
+  "foe_quay_a": {
+    "sockets": {
+      "neck": {
+        "x": 40,
+        "y": 10
+      },
+      "shoulder": {
+        "x": 60,
+        "y": 26
+      },
+      "hip": {
+        "x": 39,
+        "y": 45
+      },
+      "hand": {
+        "x": 57,
+        "y": 29
+      }
+    },
+    "headPivot": {
+      "x": 40,
+      "y": 72
+    },
+    "legsPivot": {
+      "x": 38,
+      "y": 7.5
+    }
+  },
+  "foe_quay_b": {
+    "sockets": {
+      "neck": {
+        "x": 40,
+        "y": 11
+      },
+      "shoulder": {
+        "x": 60,
+        "y": 26
+      },
+      "hip": {
+        "x": 39,
+        "y": 44
+      },
+      "hand": {
+        "x": 57,
+        "y": 29
+      }
+    },
+    "headPivot": {
+      "x": 40,
+      "y": 72
+    },
+    "legsPivot": {
+      "x": 38.25,
+      "y": 7
+    }
+  },
+  "foe_harbor_a": {
+    "sockets": {
+      "neck": {
+        "x": 40,
+        "y": 11
+      },
+      "shoulder": {
+        "x": 60,
+        "y": 26
+      },
+      "hip": {
+        "x": 39,
+        "y": 45
+      },
+      "hand": {
+        "x": 57,
+        "y": 29
+      }
+    },
+    "headPivot": {
+      "x": 40,
+      "y": 72
+    },
+    "legsPivot": {
+      "x": 38,
+      "y": 8.5
+    }
+  },
+  "foe_harbor_b": {
+    "sockets": {
+      "neck": {
+        "x": 40,
+        "y": 10
+      },
+      "shoulder": {
+        "x": 60,
+        "y": 26
+      },
+      "hip": {
+        "x": 39,
+        "y": 45
+      },
+      "hand": {
+        "x": 57,
+        "y": 29
+      }
+    },
+    "headPivot": {
+      "x": 40,
+      "y": 72
+    },
+    "legsPivot": {
+      "x": 38.25,
+      "y": 7
+    }
+  }
+}

@@ -7,6 +7,7 @@ import {
   createBuiltinPuppets,
   validatePuppetSpec,
 } from "@goker/game";
+import { animateRealmCast } from "../castRig";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 const STORAGE_KEY = "pokking.custom-roster.v2";
@@ -35,10 +36,10 @@ export function useRoster() {
   // (8 Realm Bosses + 16 Realm Enemies) while keeping Character Lab presets available!
   const builtins = useMemo(
     () =>
-      createBuiltinPuppets({
+      animateRealmCast(createBuiltinPuppets({
         classicImageBase: "/images",
         castImageBase: "/images/cast",
-      }),
+      })),
     [],
   );
   const [customPuppets, setCustomPuppets] = useState<

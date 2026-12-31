@@ -13,6 +13,7 @@ import {
   type SpriteAssetCache,
   type WebMRecordingHandle,
   getRealmRelic,
+  resolvePuppetPose,
   getRealmWeapon,
   getWeaponById,
   startCanvasWebMRecording,
@@ -474,6 +475,8 @@ export function PlayView({
     let accumulator = 0;
     const stepMs = 1000 / FIXED_FPS;
     let hudThrottle = 0;
+    let manualStep = false;
+    let manualAccumulator = 0;
 
     const frame = (now: number) => {
       if (!lastTime) lastTime = now;
@@ -486,6 +489,7 @@ export function PlayView({
       const ctx = canvas?.getContext("2d");
 
       if (world && canvas && ctx) {
+        if (manualStep) accumulator = 0;
         while (accumulator >= stepMs) {
           world.step(inputRef.current);
           accumulator -= stepMs;
@@ -517,8 +521,52 @@ export function PlayView({
       rafId = requestAnimationFrame(frame);
     };
 
+    // Deterministic development/test controls. No debug globals in production.
+    const debug = window as Window & {
+      advanceTime?: (ms: number) => void;
+      render_game_to_text?: () => string;
+    };
+    if (import.meta.env.DEV) {
+      debug.advanceTime = (ms) => {
+        manualStep = true;
+        const world = worldRef.current;
+        if (!world) return;
+        manualAccumulator += Math.max(0, Math.min(ms, 10000));
+        while (manualAccumulator + 0.0001 >= stepMs) {
+          world.step(inputRef.current);
+          manualAccumulator -= stepMs;
+        }
+        const canvas = canvasRef.current;
+        const ctx = canvas?.getContext("2d");
+        if (canvas && ctx) {
+          const dpr = canvas.width / Math.max(1, logicalSizeRef.current.w);
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          world.render(ctx, (src) => assetCache.get(src));
+        }
+      };
+      debug.render_game_to_text = () => {
+        const world = worldRef.current;
+        if (!world) return JSON.stringify({ mode: "loading" });
+        const describe = (actor: typeof world.hero) => ({
+          id: actor.id, spec: actor.specId, x: Math.round(actor.x),
+          y: Math.round(actor.y), facing: actor.facing, hp: actor.hp,
+          activity: actor.activity, attack: actor.pokeTicks ? actor.attackKind ?? "poke" : null,
+          attackTicks: actor.pokeTicks, ammo: actor.ammo, pose: resolvePuppetPose(actor, world.getSpec(actor.specId)),
+        });
+        return JSON.stringify({ mode: world.phase, coordinates: "world px, right/down",
+          hero: describe(world.hero), enemies: world.enemies.filter(e => !e.dying).map(describe),
+          projectiles: world.projectiles.map(p => ({ x: Math.round(p.x), y: Math.round(p.y), kind: p.kind })),
+          score: world.score, time: world.remainingTimeSec });
+      };
+    }
     rafId = requestAnimationFrame(frame);
-    return () => cancelAnimationFrame(rafId);
+    return () => {
+      cancelAnimationFrame(rafId);
+      if (import.meta.env.DEV) {
+        delete debug.advanceTime;
+        delete debug.render_game_to_text;
+      }
+    };
   }, [assetCache]);
 
   const handleToggleRecord = async () => {

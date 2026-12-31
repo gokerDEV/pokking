@@ -8,10 +8,13 @@
     "build": "tsc --noEmit && vite build",
     "typecheck": "tsc --noEmit",
     "preview": "vite preview",
-    "sync:ai": "bun run scripts/sync-ai-assets.ts"
+    "sync:ai": "bun run scripts/sync-ai-assets.ts",
+    "build:cast": "bun scripts/build-cast-animation.ts",
+    "test": "bun test tests vendor/game/tests",
+    "preview:cast": "bun scripts/preview-cast.ts"
   },
   "dependencies": {
-    "@goker/game": "github:gokerDEV/game#master",
+    "@goker/game": "file:vendor/game",
     "lucide-react": "^0.511.0",
     "react": "^19.1.0",
     "react-dom": "^19.1.0"

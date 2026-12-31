@@ -38,3 +38,11 @@ If you love free and open source software, [support me on GitHub](https://github
     <img src="https://raw.githubusercontent.com/gokerDEV/pokking/main/assets/logo.svg" height="28" alt="goker" align="right" />
   </a>
 </p>
+
+
+### Cast animation development
+
+- `bun run build:cast` regenerates the 24 realm characters' head, legs and arm SVG strips from their original PNGs (requires ImageMagick).
+- `bun run preview:cast public/guides/cast-roster.png` produces the assembled roster; append `--animation` for a representative pose contact sheet (requires librsvg).
+- `bun run test` runs cast and engine regression tests.
+- The project currently uses a local `vendor/game` engine snapshot based on upstream `7c10033`; it contains the independent throw/poke state and synchronized release. See `vendor/game/POKKING.md` for the integration notes.

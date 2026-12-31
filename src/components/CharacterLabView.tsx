@@ -69,8 +69,8 @@ const SLOTS: Array<{ id: PartSlot; label: string; hint: string }> = [
   },
   {
     id: "arm",
-    label: "Poke Arm",
-    hint: "8 frames (0:idle, 1:windup, 2:POKE!, 3:recoil, 4:point, 5:wave, 6:hurt, 7:cheer)",
+    label: "Attack Arm",
+    hint: "8 frames (0:idle, 1:windup, 2:POKE!, 3:recoil, 4:throw release/point, 5:throw windup/wave, 6:hurt, 7:cheer)",
   },
   {
     id: "prop",
@@ -504,6 +504,8 @@ export function CharacterLabView({
                   run: () => {
                     actorRef.current.activity = "idle";
                     actorRef.current.emote = "none";
+                    actorRef.current.pokeTicks = 0;
+                    actorRef.current.emotionTicks = 0;
                   },
                 },
                 {
@@ -532,9 +534,41 @@ export function CharacterLabView({
                   label: "POKE!",
                   accent: true,
                   run: () => {
+                    actorRef.current.attackKind = "poke";
                     actorRef.current.pokeTicks = 12;
                     actorRef.current.activity = "poke";
                     sfx.play("poke");
+                  },
+                },
+                {
+                  label: "Throw",
+                  accent: true,
+                  run: () => {
+                    actorRef.current.attackKind = "throw";
+                    actorRef.current.pokeTicks = 12;
+                    actorRef.current.pokeDuration = 12;
+                    actorRef.current.activity = "idle";
+                  },
+                },
+                {
+                  label: "Blink",
+                  run: () => {
+                    actorRef.current.emotion = "blink";
+                    actorRef.current.emotionTicks = 20;
+                  },
+                },
+                {
+                  label: "Grin",
+                  run: () => {
+                    actorRef.current.emotion = "grin";
+                    actorRef.current.emotionTicks = 45;
+                  },
+                },
+                {
+                  label: "Dizzy",
+                  run: () => {
+                    actorRef.current.emotion = "dizzy";
+                    actorRef.current.emotionTicks = 45;
                   },
                 },
                 {

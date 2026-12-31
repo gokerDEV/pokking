@@ -1,0 +1,27 @@
+{
+  "name": "@goker/game",
+  "version": "2.0.0",
+  "description": "Zero-dependency 2D modular puppet, bidirectional side-scrolling world, plain-text story director (POKSCRIPT), and browser WebM cartoon recorder.",
+  "type": "module",
+  "license": "MIT",
+  "author": "goker",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/gokerDEV/game.git"
+  },
+  "homepage": "https://pokking.com",
+  "exports": {
+    ".": "./src/index.ts",
+    "./puppet": "./src/puppet/index.ts",
+    "./world": "./src/world/index.ts",
+    "./director": "./src/director/index.ts",
+    "./recorder": "./src/recorder/index.ts",
+    "./mcp": "./src/mcp/server.ts"
+  },
+  "scripts": {
+    "mcp": "bun src/mcp/server.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "bun test tests/",
+    "verify": "bun run typecheck && bun run test"
+  }
+}
