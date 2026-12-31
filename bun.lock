@@ -78,7 +78,7 @@
 
     "@esbuild/win32-x64": ["@esbuild/win32-x64@0.25.12", "", { "os": "win32", "cpu": "x64" }, "sha512-alJC0uCZpTFrSL0CCDjcgleBXPnCrEAhTBILpeAp7M/OFgoqtAetfBzX0xM00MUsVVPpVjlPuMbREqnZCXaTnA=="],
 
-    "@goker/game": ["@goker/game@github:gokerDEV/game#b66df5e", {}, "gokerDEV-game-b66df5e", "sha512-CnA5pxqWSrC39xlnFuCQNCoLfGiDgKplnOZqAe8NDk6ArIhd2O0uvko2ooS7q9fBZO0yTi0xpbYL6AYwRh2y+Q=="],
+    "@goker/game": ["@goker/game@github:gokerDEV/game#7d440e4", {}, "gokerDEV-game-7d440e4", "sha512-GYfbEpv+tPF8S7xKOan2S05gF2kDvl8yx1MgNlH+XrYkLfe1GmJc21ZE5mMnba36EpP4Nod5wRMyp5NjNxaKbA=="],
 
     "@jridgewell/gen-mapping": ["@jridgewell/gen-mapping@0.3.13", "", { "dependencies": { "@jridgewell/sourcemap-codec": "^1.5.0", "@jridgewell/trace-mapping": "^0.3.24" } }, "sha512-2kkt/7niJ6MgEPxF0bYdQ6etZaA+fQvDcLKckhy1yIQOzaoKjBBjSj63/aLVjYE3qhRt5dvM+uUyfCg6UKCBbA=="],
 

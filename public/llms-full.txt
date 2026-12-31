@@ -1023,6 +1023,30 @@ Specification version: 1.0 | Revision: 2026-12-31.2
 
 ## Built-in Roster Character IDs
 - `king_classic` (Classic POKKING, scale `1`): The original geometric cutout King using goker's exact 8-frame head, arm, torso, legs & crown artwork.
+- `boss_basin` (The Tracksuit Keeper, scale `1.24`): Realm I Vault Keeper guarding the Black Barrel.
+- `boss_dust` (The Olive Warden, scale `1.24`): Realm II Canyon Warden guarding the Iron Derrick.
+- `boss_mist` (The Turban Sage, scale `1.24`): Realm III Mist Sage guarding the Strait Key.
+- `boss_tropics` (The Gold-Tie Magnate, scale `1.24`): Realm IV Tropics Magnate guarding the Golden Banana.
+- `boss_rivers` (The Crimson-Tie Chief, scale `1.24`): Realm V Bridge Chief guarding the Wax Decree.
+- `boss_savanna` (The Emerald Elder, scale `1.24`): Realm VI Savanna Elder guarding the Flame Canister.
+- `boss_quay` (The Silver-Hair Captain, scale `1.24`): Realm VII Quay Captain guarding the Cobalt Ingot.
+- `boss_harbor` (The Harbor Admiral, scale `1.26`): Realm VIII Admiral guarding the final Anchor Charter.
+- `foe_basin_a` (Red-Cap Runner, scale `1`): Velvet Basin street runner.
+- `foe_basin_b` (Backpack Scout, scale `1`): Velvet Basin gold-tee scout.
+- `foe_dust_a` (Scroll Courier, scale `1`): Dustlands hooded courier.
+- `foe_dust_b` (Vest Lookout, scale `1`): Dustlands tactical lookout.
+- `foe_mist_a` (Tote Scholar, scale `1`): Saffron Mist burgundy scholar.
+- `foe_mist_b` (Specs Archivist, scale `1`): Saffron Mist bookish archivist.
+- `foe_tropics_a` (Safari Tracker, scale `1`): Golden Tropics khaki tracker.
+- `foe_tropics_b` (Raincoat Hiker, scale `1`): Golden Tropics yellow-coat hiker.
+- `foe_rivers_a` (Wrench Mechanic, scale `1`): Twin Rivers overalls mechanic.
+- `foe_rivers_b` (Blueprint Mason, scale `1`): Twin Rivers drafting mason.
+- `foe_savanna_a` (Pattern Weaver, scale `1`): Emerald Savanna diamond-print weaver.
+- `foe_savanna_b` (Radio DJ, scale `1`): Emerald Savanna boombox broadcaster.
+- `foe_quay_a` (Teal-Shirt Sailor, scale `1`): Coral Quay dockhand sailor.
+- `foe_quay_b` (Guitar Busker, scale `1`): Coral Quay strolling busker.
+- `foe_harbor_a` (Lilac Traveler, scale `1`): Starlight Harbor coastal traveler.
+- `foe_harbor_b` (Green-Badge Clerk, scale `1`): Starlight Harbor manifest clerk.
 - `shadow_raider` (Shadow Raider, scale `1`): Rival realm patrol puppet built on the exact same seamless Bauhaus rig.
 - `citadel_boss` (Citadel Warden, scale `1.28`): Armored Citadel boss (1.28x scale) wearing the stolen Royal Crown.
 - `princess_nova` (Princess Nova, scale `1`): Playable heroine and Campaign v2 rescue target.

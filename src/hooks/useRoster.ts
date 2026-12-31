@@ -1,6 +1,7 @@
 import {
   CartoonSfx,
   type PuppetSpec,
+  REALM_RELIC_ORDER,
   REALM_WEAPONS,
   SpriteAssetCache,
   createBuiltinPuppets,
@@ -30,10 +31,14 @@ function loadSavedCustomPuppets(): Record<string, PuppetSpec> {
 }
 
 export function useRoster() {
-  // Use goker's exact real PNG artwork for king_classic (head, torso, legs, arm, crown)
-  // while keeping geometric enemies & presets on the same seamless Bauhaus rig.
+  // Use goker's exact real PNG artwork for king_classic + all 24 realm cast characters
+  // (8 Realm Bosses + 16 Realm Enemies) while keeping Character Lab presets available!
   const builtins = useMemo(
-    () => createBuiltinPuppets({ classicImageBase: "/images" }),
+    () =>
+      createBuiltinPuppets({
+        classicImageBase: "/images",
+        castImageBase: "/images/cast",
+      }),
     [],
   );
   const [customPuppets, setCustomPuppets] = useState<
@@ -41,8 +46,8 @@ export function useRoster() {
   >(() => loadSavedCustomPuppets());
 
   const [activeHeroId, setActiveHeroId] = useState<string>("king_classic");
-  const [activeEnemyId, setActiveEnemyId] = useState<string>("shadow_raider");
-  const [activeBossId, setActiveBossId] = useState<string>("citadel_boss");
+  const [activeEnemyId, setActiveEnemyId] = useState<string>("foe_basin_a");
+  const [activeBossId, setActiveBossId] = useState<string>("boss_basin");
   const [muted, setMuted] = useState<boolean>(false);
 
   const assetCacheRef = useRef<SpriteAssetCache>(new SpriteAssetCache());
@@ -68,6 +73,9 @@ export function useRoster() {
     }
     for (const weapon of Object.values(REALM_WEAPONS)) {
       urls.push(weapon.src);
+    }
+    for (const relicId of REALM_RELIC_ORDER) {
+      urls.push(`/images/drops/${relicId}.png`);
     }
     void assetCacheRef.current.preloadAll(urls);
   }, [roster]);

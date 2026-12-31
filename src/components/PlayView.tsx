@@ -8,8 +8,11 @@ import {
   GameWorld,
   type InputState,
   type PuppetSpec,
+  REALM_RELICS,
+  REALM_RELIC_ORDER,
   type SpriteAssetCache,
   type WebMRecordingHandle,
+  getRealmRelic,
   getRealmWeapon,
   getWeaponById,
   startCanvasWebMRecording,
@@ -60,21 +63,20 @@ export function PlayView({
   enemyId,
   bossId,
   onChangeHero,
-  onChangeEnemy,
   assetCache,
   sfx,
   muted,
   onToggleMute,
   introOpen = false,
 }: PlayViewProps) {
-  const [campaignIdx, setCampaignIdx] = useState(0);
   const [chapterIdx, setChapterIdx] = useState(0);
   const [difficulty, setDifficulty] = useState<Difficulty>("normal");
   const [attemptsLeft, setAttemptsLeft] = useState<number>(MAX_ATTEMPTS);
   const [equippedWeaponId, setEquippedWeaponId] = useState<string | undefined>(
     undefined,
   );
-  const [carryoverEggs, setCarryoverEggs] = useState(0);
+  const [collectedRelics, setCollectedRelics] = useState<string[]>([]);
+  const [carryoverBabies, setCarryoverBabies] = useState(0);
   const [autoPlay, setAutoPlay] = useState(false);
   const [recording, setRecording] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
@@ -84,7 +86,7 @@ export function PlayView({
     failReason: "time" | "hp" | null;
     progress: number;
     score: number;
-    eggs: number;
+    babies: number;
     enemies: number;
     remainingTimeSec: number;
     hp: number;
@@ -92,12 +94,13 @@ export function PlayView({
     recovering: boolean;
     weaponId?: string;
     crownVisible: boolean;
+    relicCount: number;
   }>({
     phase: "ready",
     failReason: null,
     progress: 0,
     score: 0,
-    eggs: 0,
+    babies: 0,
     enemies: 0,
     remainingTimeSec: 40,
     hp: 10,
@@ -105,6 +108,7 @@ export function PlayView({
     recovering: false,
     weaponId: undefined,
     crownVisible: false,
+    relicCount: 0,
   });
 
   const stageRef = useRef<HTMLDivElement | null>(null);
@@ -114,6 +118,7 @@ export function PlayView({
   const failCountedRef = useRef<boolean>(false);
   const attemptsRef = useRef<number>(MAX_ATTEMPTS);
   const weaponRef = useRef<string | undefined>(undefined);
+  const relicsRef = useRef<string[]>([]);
   const logicalSizeRef = useRef<{ w: number; h: number }>({ w: 1120, h: 600 });
   const inputRef = useRef<InputState>({
     left: false,
@@ -131,9 +136,14 @@ export function PlayView({
     weaponRef.current = equippedWeaponId;
   }, [equippedWeaponId]);
 
-  const campaign: CampaignSpec = BUILTIN_CAMPAIGNS[campaignIdx];
+  useEffect(() => {
+    relicsRef.current = collectedRelics;
+  }, [collectedRelics]);
+
+  const campaign: CampaignSpec = BUILTIN_CAMPAIGNS[0];
   const chapter = campaign.chapters[chapterIdx] ?? campaign.chapters[0];
   const realmTool = getRealmWeapon(chapter.realmId);
+  const realmRelic = getRealmRelic(chapter.realmId);
   const activeWeapon = getWeaponById(hud.weaponId ?? equippedWeaponId);
 
   const syncCanvasDpr = useCallback((logicalW: number, logicalH: number) => {
@@ -152,14 +162,13 @@ export function PlayView({
 
   const mountChapter = useCallback(
     (
-      cIdx: number,
       chIdx: number,
       carry: number,
       auto: boolean,
       diff: Difficulty,
       startPaused = true,
     ) => {
-      const camp = BUILTIN_CAMPAIGNS[cIdx];
+      const camp = BUILTIN_CAMPAIGNS[0];
       const ch = camp.chapters[chIdx] ?? camp.chapters[0];
       const { w, h } = logicalSizeRef.current;
       failCountedRef.current = false;
@@ -177,11 +186,20 @@ export function PlayView({
         autoPlay: auto,
         startPaused,
         initialWeaponId: weaponRef.current,
+        collectedRelics: relicsRef.current,
+        relicImageBase: "/images/drops",
         attemptsLeft: attemptsRef.current,
         onEvent: (ev) => {
           sfx.playEvent(ev);
           if (ev.type === "pickup" && ev.weaponId) {
             setEquippedWeaponId(ev.weaponId);
+          } else if (ev.type === "relic_pickup" && ev.relicId) {
+            const rid = ev.relicId;
+            setCollectedRelics((prev) =>
+              prev.includes(rid) ? prev : [...prev, rid],
+            );
+          } else if (ev.type === "crown_pickup") {
+            setEquippedWeaponId("sacred_scepter");
           } else if (ev.type === "extra_attempt") {
             setAttemptsLeft((prev) => prev + 1);
           } else if (ev.type === "chapter_fail" && !failCountedRef.current) {
@@ -196,7 +214,7 @@ export function PlayView({
         failReason: null,
         progress: 0,
         score: 0,
-        eggs: world.obstacles.length,
+        babies: world.obstacles.length,
         enemies: world.enemies.length,
         remainingTimeSec: world.remainingTimeSec,
         hp: world.hero.hp,
@@ -204,6 +222,7 @@ export function PlayView({
         recovering: false,
         weaponId: world.hero.weaponId,
         crownVisible: world.hero.crownVisible,
+        relicCount: world.collectedRelics.size,
       });
     },
     [roster, heroId, enemyId, bossId, sfx],
@@ -248,8 +267,8 @@ export function PlayView({
   }, []);
 
   useEffect(() => {
-    mountChapter(campaignIdx, chapterIdx, carryoverEggs, autoPlay, difficulty, true);
-  }, [campaignIdx, chapterIdx, carryoverEggs, difficulty, mountChapter]);
+    mountChapter(chapterIdx, carryoverBabies, autoPlay, difficulty, true);
+  }, [chapterIdx, carryoverBabies, difficulty, mountChapter]);
 
   const handleStartRealm = useCallback(() => {
     const world = worldRef.current;
@@ -269,36 +288,34 @@ export function PlayView({
     const nextCarry = world?.unbrokenCarryover ?? 0;
     setAttemptsLeft(MAX_ATTEMPTS);
     if (chapterIdx + 1 < campaign.chapters.length) {
-      setCarryoverEggs(nextCarry);
+      setCarryoverBabies(nextCarry);
       setChapterIdx(chapterIdx + 1);
-    } else if (campaignIdx === 0) {
-      setCampaignIdx(1);
-      setChapterIdx(0);
-      setCarryoverEggs(0);
     } else {
+      // Campaign complete -> play again from Realm I (keep Crown & Sword if all 8 relics earned!)
       setChapterIdx(0);
-      setCarryoverEggs(0);
+      setCarryoverBabies(0);
     }
-  }, [campaign.chapters.length, campaignIdx, chapterIdx]);
+  }, [campaign.chapters.length, chapterIdx]);
 
   const handleRetryOrReset = useCallback(() => {
     if (attemptsLeft <= 0) {
-      // All realm attempts exhausted -> back to Realm 1!
+      // All realm attempts exhausted -> back to Realm I!
       setAttemptsLeft(MAX_ATTEMPTS);
       setEquippedWeaponId(undefined);
+      setCollectedRelics([]);
       weaponRef.current = undefined;
+      relicsRef.current = [];
       attemptsRef.current = MAX_ATTEMPTS;
-      setCarryoverEggs(0);
+      setCarryoverBabies(0);
       setChapterIdx(0);
-      mountChapter(campaignIdx, 0, 0, autoPlay, difficulty, false);
+      mountChapter(0, 0, autoPlay, difficulty, false);
     } else {
-      mountChapter(campaignIdx, chapterIdx, carryoverEggs, autoPlay, difficulty, false);
+      mountChapter(chapterIdx, carryoverBabies, autoPlay, difficulty, false);
     }
   }, [
     attemptsLeft,
     autoPlay,
-    campaignIdx,
-    carryoverEggs,
+    carryoverBabies,
     chapterIdx,
     difficulty,
     mountChapter,
@@ -366,13 +383,13 @@ export function PlayView({
         }
         if (e.code === "KeyR") {
           e.preventDefault();
-          mountChapter(campaignIdx, chapterIdx, carryoverEggs, autoPlay, difficulty, false);
+          mountChapter(chapterIdx, carryoverBabies, autoPlay, difficulty, false);
           return;
         }
         if (e.code === "Enter" || e.code === "Space") {
           e.preventDefault();
           if (modalFocus === "replay") {
-            mountChapter(campaignIdx, chapterIdx, carryoverEggs, autoPlay, difficulty, false);
+            mountChapter(chapterIdx, carryoverBabies, autoPlay, difficulty, false);
           } else {
             handleNextChapter();
           }
@@ -407,7 +424,7 @@ export function PlayView({
         void toggleFullscreen();
       } else if (e.code === "KeyR" && phase === "playing") {
         e.preventDefault();
-        mountChapter(campaignIdx, chapterIdx, carryoverEggs, autoPlay, difficulty, false);
+        mountChapter(chapterIdx, carryoverBabies, autoPlay, difficulty, false);
       }
     };
 
@@ -433,8 +450,7 @@ export function PlayView({
     };
   }, [
     autoPlay,
-    campaignIdx,
-    carryoverEggs,
+    carryoverBabies,
     chapterIdx,
     difficulty,
     handleNextChapter,
@@ -481,7 +497,7 @@ export function PlayView({
             failReason: world.failReason,
             progress: world.getProgressRatio(),
             score: world.score,
-            eggs: world.obstacles.filter((o) => !o.dying).length,
+            babies: world.obstacles.filter((o) => !o.dying).length,
             enemies: world.enemies.filter((e) => !e.dying).length,
             remainingTimeSec: world.remainingTimeSec,
             hp: world.hero.hp,
@@ -489,6 +505,7 @@ export function PlayView({
             recovering: world.hero.recovering,
             weaponId: world.hero.weaponId,
             crownVisible: world.hero.crownVisible,
+            relicCount: world.collectedRelics.size,
           });
         }
       }
@@ -527,29 +544,9 @@ export function PlayView({
 
   return (
     <div className="space-y-4">
-      {/* Campaign, Difficulty & Cast Toolbar */}
+      {/* Campaign, Difficulty, 8-Relic Progress & Cast Toolbar */}
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-3">
-        <div className="flex flex-wrap items-center gap-2">
-          {BUILTIN_CAMPAIGNS.map((camp, idx) => (
-            <button
-              key={camp.id}
-              type="button"
-              onClick={() => {
-                setCampaignIdx(idx);
-                setChapterIdx(0);
-                setCarryoverEggs(0);
-                setAttemptsLeft(MAX_ATTEMPTS);
-              }}
-              className={`rounded-full px-3.5 py-1.5 text-xs font-medium transition ${
-                campaignIdx === idx
-                  ? "bg-[var(--btn-primary-bg)] text-[var(--btn-primary-fg)]"
-                  : "border border-[var(--border)] bg-[var(--surface-elevated)] text-[var(--text)] hover:border-[var(--border-strong)]"
-              }`}
-            >
-              {camp.title}
-            </button>
-          ))}
-
+        <div className="flex flex-wrap items-center gap-2.5">
           {/* Easy / Normal / Hard Time-Limit Difficulty */}
           <div className="flex items-center gap-1 rounded-full border border-[var(--border)] bg-[var(--surface-inset)] p-0.5 text-[11px] font-mono">
             {(["easy", "normal", "hard"] as Difficulty[]).map((d) => (
@@ -572,6 +569,33 @@ export function PlayView({
               </button>
             ))}
           </div>
+
+          {/* 8-Relic Collection Progress Bar (8/8 unlocks Crown + Royal Sword!) */}
+          <div
+            className="flex items-center gap-1 rounded-full border border-[var(--border)] bg-[var(--surface-inset)] px-2.5 py-1"
+            title="Collect all 8 Boss Relics to unlock the Royal Crown & Royal Sword"
+          >
+            <span className="mr-1 font-mono text-[10px] font-semibold uppercase tracking-wider text-[var(--muted)]">
+              Relics {collectedRelics.length}/8
+            </span>
+            {REALM_RELIC_ORDER.map((rid) => {
+              const collected = collectedRelics.includes(rid);
+              const rSpec = REALM_RELICS[rid];
+              return (
+                <img
+                  key={rid}
+                  src={`/images/drops/${rid}.png`}
+                  alt={rSpec.name}
+                  title={`${rSpec.name}${collected ? " (Collected)" : " (Locked)"}`}
+                  className={`h-5 w-5 object-contain transition ${
+                    collected
+                      ? "scale-110 opacity-100 drop-shadow-[0_0_4px_rgba(251,191,36,0.7)]"
+                      : "opacity-25 grayscale"
+                  }`}
+                />
+              );
+            })}
+          </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-2 text-xs">
@@ -580,20 +604,6 @@ export function PlayView({
             <select
               value={heroId}
               onChange={(e) => onChangeHero(e.target.value)}
-              className="rounded-full border border-[var(--border)] bg-[var(--surface-elevated)] px-2.5 py-1 text-[var(--text)] outline-none focus:border-[var(--border-strong)]"
-            >
-              {rosterList.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="flex items-center gap-1.5 text-[var(--muted)]">
-            Enemy
-            <select
-              value={enemyId}
-              onChange={(e) => onChangeEnemy(e.target.value)}
               className="rounded-full border border-[var(--border)] bg-[var(--surface-elevated)] px-2.5 py-1 text-[var(--text)] outline-none focus:border-[var(--border-strong)]"
             >
               {rosterList.map((p) => (
@@ -642,7 +652,7 @@ export function PlayView({
           <button
             type="button"
             onClick={() =>
-              mountChapter(campaignIdx, chapterIdx, carryoverEggs, autoPlay, difficulty)
+              mountChapter(chapterIdx, carryoverBabies, autoPlay, difficulty)
             }
             aria-label="Restart chapter (R)"
             title="Restart chapter (R)"
@@ -672,24 +682,35 @@ export function PlayView({
 
       {/* 8-Realm Selector Strip */}
       <div className="flex flex-wrap items-center gap-1.5">
-        {campaign.chapters.map((ch, idx) => (
-          <button
-            key={ch.id}
-            type="button"
-            onClick={() => {
-              setChapterIdx(idx);
-              setCarryoverEggs(0);
-              setAttemptsLeft(MAX_ATTEMPTS);
-            }}
-            className={`rounded-full px-3 py-1 font-mono text-[11px] transition ${
-              idx === chapterIdx
-                ? "bg-[var(--btn-primary-bg)] text-[var(--btn-primary-fg)] font-semibold"
-                : "border border-[var(--border)] bg-[var(--surface)] text-[var(--muted)] hover:border-[var(--border-strong)] hover:text-[var(--text-strong)]"
-            }`}
-          >
-            {idx + 1}. {ch.title.replace(/^[^:]+:\s*/, "")}
-          </button>
-        ))}
+        {campaign.chapters.map((ch, idx) => {
+          const rId = ch.bossRelicId;
+          const gotRelic = rId ? collectedRelics.includes(rId) : false;
+          return (
+            <button
+              key={ch.id}
+              type="button"
+              onClick={() => {
+                setChapterIdx(idx);
+                setCarryoverBabies(0);
+                setAttemptsLeft(MAX_ATTEMPTS);
+              }}
+              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-mono text-[11px] transition ${
+                idx === chapterIdx
+                  ? "bg-[var(--btn-primary-bg)] text-[var(--btn-primary-fg)] font-semibold"
+                  : "border border-[var(--border)] bg-[var(--surface)] text-[var(--muted)] hover:border-[var(--border-strong)] hover:text-[var(--text-strong)]"
+              }`}
+            >
+              {rId && (
+                <img
+                  src={`/images/drops/${rId}.png`}
+                  alt=""
+                  className={`h-3.5 w-3.5 object-contain ${gotRelic ? "opacity-100" : "opacity-45 grayscale"}`}
+                />
+              )}
+              {idx + 1}. {ch.title.replace(/^[^:]+:\s*/, "")}
+            </button>
+          );
+        })}
       </div>
 
       {/* Fullscreen-Capable Retina HiDPI Game Stage */}
@@ -780,8 +801,9 @@ export function PlayView({
                 </span>
               )}
             </div>
-            <span>EGGS: {hud.eggs}</span>
+            <span>BABIES: {hud.babies}</span>
             <span>FOES: {hud.enemies}</span>
+            <span>RELICS: {hud.relicCount}/8</span>
             <span className="font-semibold text-[#fff8eb]">SCORE: {hud.score}</span>
             <button
               type="button"
@@ -821,26 +843,37 @@ export function PlayView({
               <h2 className="mt-2 text-3xl font-extrabold tracking-tight text-[#fff8eb] sm:text-4xl">
                 {chapter.title}
               </h2>
-              <p className="mt-3 text-sm leading-relaxed text-[#e6ddd0] sm:text-base">
-                Time limit:{" "}
-                <span className="font-mono font-bold text-amber-300">
-                  {hud.remainingTimeSec.toFixed(0)}s
-                </span>{" "}
-                | Realm tool drop:{" "}
-                <span className="font-semibold text-[#fff8eb]">
-                  {realmTool.name} (+{realmTool.bonusDamage} DMG)
-                </span>
-              </p>
-              <button
-                type="button"
-                onClick={handleStartRealm}
-                className="mt-6 inline-flex items-center gap-2 rounded-full bg-amber-400 px-8 py-3.5 text-sm font-extrabold tracking-wide text-[#141210] shadow-lg ring-2 ring-[#fff8eb] transition hover:bg-amber-300 active:scale-[0.98]"
-              >
-                <Play className="h-4 w-4 fill-current" />
-                Start Realm (Enter)
-              </button>
+              <div className="mt-4 inline-flex items-center gap-3 rounded-2xl border border-[#fff8eb]/15 bg-[#fff8eb]/5 px-4 py-2.5 text-left">
+                <img
+                  src={`/images/drops/${realmRelic.id}.png`}
+                  alt={realmRelic.name}
+                  className="h-10 w-10 object-contain"
+                />
+                <div className="text-xs leading-relaxed text-[#e6ddd0]">
+                  <p className="font-mono text-[10px] uppercase tracking-widest text-amber-300">
+                    Boss Relic Drop ({chapterIdx + 1}/8)
+                  </p>
+                  <p className="font-semibold text-[#fff8eb]">
+                    {realmRelic.name}{" "}
+                    <span className="font-normal text-[#c2b8a8]">
+                      · Time: {hud.remainingTimeSec.toFixed(0)}s · Tool:{" "}
+                      {realmTool.name}
+                    </span>
+                  </p>
+                </div>
+              </div>
+              <div>
+                <button
+                  type="button"
+                  onClick={handleStartRealm}
+                  className="mt-6 inline-flex items-center gap-2 rounded-full bg-amber-400 px-8 py-3.5 text-sm font-extrabold tracking-wide text-[#141210] shadow-lg ring-2 ring-[#fff8eb] transition hover:bg-amber-300 active:scale-[0.98]"
+                >
+                  <Play className="h-4 w-4 fill-current" />
+                  Start Realm (Enter)
+                </button>
+              </div>
               <p className="mt-4 font-mono text-xs text-[#c2b8a8]">
-                Duck projectiles with S / Down · Hold Jump on Eggs for Super-Bounce
+                Duck attacks with S / Down · Hold Jump on Swaddled Babies for Super-Bounce
               </p>
             </div>
           </div>
@@ -883,15 +916,17 @@ export function PlayView({
                 </span>
               </p>
               <p className="mt-1.5 text-sm text-[#c2b8a8]">
-                {hud.eggs > 0
-                  ? `${hud.eggs} unbroken egg(s) will hatch in the next realm.`
-                  : "Clean sweep! Every egg cracked."}
+                {chapterIdx === campaign.chapters.length - 1
+                  ? "All 8 Relics collected! Royal Crown & Royal Sword unlocked!"
+                  : hud.babies > 0
+                    ? `${hud.babies} unbounced baby(ies) woke up extra foes in the next realm.`
+                    : "Clean sweep! Every swaddled baby bounced."}
               </p>
               <div className="mt-6 flex flex-wrap items-center justify-center gap-3.5">
                 <button
                   type="button"
                   onClick={() =>
-                    mountChapter(campaignIdx, chapterIdx, carryoverEggs, autoPlay, difficulty, false)
+                    mountChapter(chapterIdx, carryoverBabies, autoPlay, difficulty, false)
                   }
                   className={`rounded-full px-6 py-3 text-sm font-semibold transition ${
                     modalFocus === "replay"
@@ -912,9 +947,7 @@ export function PlayView({
                 >
                   {chapterIdx + 1 < campaign.chapters.length
                     ? `Next: Realm ${chapterIdx + 2} (Enter)`
-                    : campaignIdx === 0
-                      ? "Start Campaign v2 (Enter)"
-                      : "Play Again (Enter)"}
+                    : "Play Again (Enter)"}
                 </button>
               </div>
               <p className="mt-4 font-mono text-xs text-[#a89f91]">
