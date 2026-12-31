@@ -2,13 +2,123 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>POKKING | 2D Playable Cartoon, Character Lab & Story Video Studio</title>
+
+    <!-- Primary SEO -->
+    <title>POKKING — Save the World | 2D Playable Cartoon, Character Lab &amp; Story Video Studio</title>
     <meta
       name="description"
-      content="POKKING: build modular 4-part 2D characters (by hand or with AI chat), play 8-realm poke-and-stomp story campaigns, and export 16:9 or 9:16 WebM cartoons right in your browser."
+      content="POKKING — Save the World. Build modular 4-part 2D characters (by hand or with AI chat), play 8-realm poke-and-stomp story campaigns, and export 16:9 or 9:16 WebM cartoons right in your browser."
     />
+    <meta
+      name="keywords"
+      content="POKKING, Save the World, 2D browser game, playable cartoon, character lab, 2D puppet animation, story video studio, WebM cartoon exporter, indie game, goker"
+    />
+    <meta name="author" content="goker" />
+    <meta
+      name="robots"
+      content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1"
+    />
+    <link rel="canonical" href="https://pokking.com/" />
+
+    <!-- Theme Colors -->
+    <meta
+      name="theme-color"
+      content="#ea433e"
+      media="(prefers-color-scheme: light)"
+    />
+    <meta
+      name="theme-color"
+      content="#111113"
+      media="(prefers-color-scheme: dark)"
+    />
+
+    <!-- Favicons & App Icons -->
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+
+    <!-- Open Graph / Facebook -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="POKKING" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:url" content="https://pokking.com/" />
+    <meta property="og:title" content="POKKING — Save the World" />
+    <meta
+      property="og:description"
+      content="Build modular 4-part 2D characters, play 8-realm poke-and-stomp story campaigns, and export 16:9 or 9:16 WebM cartoons right in your browser."
+    />
+    <meta property="og:image" content="https://pokking.com/og-image.png" />
+    <meta
+      property="og:image:secure_url"
+      content="https://pokking.com/og-image.png"
+    />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="POKKING — Save the World hero raising a sword at https://pokking.com"
+    />
+
+    <!-- Twitter / X -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:url" content="https://pokking.com/" />
+    <meta name="twitter:title" content="POKKING — Save the World" />
+    <meta
+      name="twitter:description"
+      content="2D playable cartoon, modular character lab, 8-realm poke-and-stomp campaign, and browser WebM story studio."
+    />
+    <meta name="twitter:image" content="https://pokking.com/og-image.png" />
+    <meta
+      name="twitter:image:alt"
+      content="POKKING — Save the World hero raising a sword at https://pokking.com"
+    />
+
+    <!-- Structured Data (JSON-LD) -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "WebSite",
+            "@id": "https://pokking.com/#website",
+            "url": "https://pokking.com/",
+            "name": "POKKING",
+            "alternateName": "POKKING — Save the World",
+            "description": "2D playable cartoon, modular character lab, 8-realm story campaign, and browser WebM studio."
+          },
+          {
+            "@type": "VideoGame",
+            "@id": "https://pokking.com/#game",
+            "name": "POKKING — Save the World",
+            "url": "https://pokking.com/",
+            "image": "https://pokking.com/og-image.png",
+            "description": "Build modular 4-part 2D characters (by hand or with AI chat), play 8-realm poke-and-stomp story campaigns, and export 16:9 or 9:16 WebM cartoons right in your browser.",
+            "genre": ["Action", "Platformer", "Satire", "Animation Studio"],
+            "playMode": "SinglePlayer",
+            "applicationCategory": "Game",
+            "operatingSystem": "Web Browser",
+            "inLanguage": "en",
+            "author": {
+              "@type": "Person",
+              "name": "goker",
+              "url": "https://goker.dev"
+            },
+            "offers": {
+              "@type": "Offer",
+              "price": "0",
+              "priceCurrency": "USD",
+              "availability": "https://schema.org/InStock"
+            }
+          }
+        ]
+      }
+    </script>
+
+    <!-- Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -16,6 +126,7 @@
       rel="stylesheet"
     />
     <link href="https://fonts.cdnfonts.com/css/paper-mono" rel="stylesheet" />
+
     <script>
       (function () {
         try {
@@ -31,6 +142,16 @@
   </head>
   <body class="antialiased">
     <div id="root"></div>
+    <noscript>
+      <main style="max-width:640px;margin:48px auto;padding:24px;font-family:monospace;">
+        <h1>POKKING — Save the World</h1>
+        <p>
+          2D playable cartoon, modular 4-part Character Lab, 8-realm poke-and-stomp
+          story campaign, and browser WebM Story Video Studio. Enable JavaScript to play
+          at <a href="https://pokking.com/">https://pokking.com</a>.
+        </p>
+      </main>
+    </noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

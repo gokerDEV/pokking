@@ -104,7 +104,19 @@ export function IntroOverlay({
         className="mx-auto flex w-[min(1240px,calc(100%-24px))] flex-1 flex-col items-center justify-center border-x px-6 py-10"
         style={{ borderColor: "var(--intro-line)" }}
       >
-        <div className="w-full max-w-2xl space-y-7">
+        <div className="flex w-full max-w-5xl flex-col items-center justify-center gap-8 md:flex-row md:items-center md:gap-12">
+          {/* Hero Character Illustration */}
+          <div className="flex shrink-0 items-center justify-center">
+            <img
+              src="/hero.svg"
+              alt="POKKING Hero raising a sword to save the world"
+              width={260}
+              height={315}
+              className="h-auto w-40 select-none drop-shadow-[0_14px_28px_rgba(0,0,0,0.22)] sm:w-48 md:w-64 lg:w-72"
+            />
+          </div>
+
+          <div className="w-full max-w-xl space-y-7">
           {/* Official POKKING Wordmark */}
           <div className="space-y-1.5">
             <PokkingLogo className="h-10 w-auto fill-[#fff8eb] sm:h-12" />
@@ -178,6 +190,7 @@ export function IntroOverlay({
                 </button>
               )}
             </div>
+          </div>
           </div>
         </div>
       </div>

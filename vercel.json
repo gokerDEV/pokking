@@ -1,6 +1,5 @@
 {
-  "rewrites":  [
-    {"source": "/favicon.ico", "destination": "/favicon.svg"},
-    {"source": "/(.*)", "destination": "/"}
+  "rewrites": [
+    { "source": "/(.*)", "destination": "/" }
   ]
 }
