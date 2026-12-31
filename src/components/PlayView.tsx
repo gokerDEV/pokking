@@ -543,7 +543,17 @@ export function PlayView({
     }
   };
 
-  const rosterList = Object.values(roster);
+  // Playable Heroes: Classic POKKING + the 8 Realm Bosses (plus any user-created custom characters)
+  const heroRosterList = Object.values(roster).filter(
+    (p) =>
+      p.id === "king_classic" ||
+      p.id.startsWith("boss_") ||
+      (!p.id.startsWith("foe_") &&
+        p.id !== "shadow_raider" &&
+        p.id !== "citadel_boss" &&
+        p.id !== "princess_nova" &&
+        p.id !== "cyber_pigeon"),
+  );
   const lowTime = hud.phase === "playing" && hud.remainingTimeSec <= 8;
 
   return (
@@ -610,7 +620,7 @@ export function PlayView({
               onChange={(e) => onChangeHero(e.target.value)}
               className="rounded-full border border-[var(--border)] bg-[var(--surface-elevated)] px-2.5 py-1 text-[var(--text)] outline-none focus:border-[var(--border-strong)]"
             >
-              {rosterList.map((p) => (
+              {heroRosterList.map((p) => (
                 <option key={p.id} value={p.id}>
                   {p.name}
                 </option>
