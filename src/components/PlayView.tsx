@@ -40,6 +40,7 @@ import {
   VolumeX,
 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { VictoryCelebration } from "./VictoryCelebration";
 
 interface PlayViewProps {
   roster: Record<string, PuppetSpec>;
@@ -198,8 +199,6 @@ export function PlayView({
             setCollectedRelics((prev) =>
               prev.includes(rid) ? prev : [...prev, rid],
             );
-          } else if (ev.type === "crown_pickup") {
-            setEquippedWeaponId("sacred_scepter");
           } else if (ev.type === "extra_attempt") {
             setAttemptsLeft((prev) => prev + 1);
           } else if (ev.type === "chapter_fail" && !failCountedRef.current) {
@@ -291,7 +290,11 @@ export function PlayView({
       setCarryoverBabies(nextCarry);
       setChapterIdx(chapterIdx + 1);
     } else {
-      // Campaign complete -> play again from Realm I (keep Crown & Sword if all 8 relics earned!)
+      // Starting fresh from Realm I after finishing the 8-realm coronation!
+      setCollectedRelics([]);
+      relicsRef.current = [];
+      setEquippedWeaponId(undefined);
+      weaponRef.current = undefined;
       setChapterIdx(0);
       setCarryoverBabies(0);
     }
@@ -324,6 +327,7 @@ export function PlayView({
   const handleSkipCutscene = useCallback(() => {
     const world = worldRef.current;
     if (!world) return;
+    sfx.stopVoice();
     if (world.phase === "intro") {
       world.hero.y = world.groundY;
       world.hero.vy = 0;
@@ -334,7 +338,7 @@ export function PlayView({
       world.hero.speech = null;
       world.phase = "chapter_complete";
     }
-  }, []);
+  }, [sfx]);
 
   // 100% Keyboard-First Controls across Start Gate, Gameplay, Cutscenes, Chapter Clear & Realm Failed!
   useEffect(() => {
@@ -891,8 +895,26 @@ export function PlayView({
           </button>
         )}
 
-        {/* Chapter Complete Overlay — Solid High-Contrast Card (100% Keyboard Controlled!) */}
-        {hud.phase === "chapter_complete" && (
+        {/* Grand Finale Victory Celebration (Realm VIII) OR Standard Realm Cleared Card */}
+        {hud.phase === "chapter_complete" &&
+          chapterIdx === campaign.chapters.length - 1 && (
+            <VictoryCelebration
+              heroSpec={roster[heroId] ?? roster.king_classic}
+              assetCache={assetCache}
+              sfx={sfx}
+              score={hud.score}
+              remainingTimeSec={hud.remainingTimeSec}
+              attemptsLeft={attemptsLeft}
+              modalFocus={modalFocus}
+              onReplayFinal={() =>
+                mountChapter(chapterIdx, carryoverBabies, autoPlay, difficulty, false)
+              }
+              onPlayAgain={handleNextChapter}
+            />
+          )}
+
+        {hud.phase === "chapter_complete" &&
+          chapterIdx < campaign.chapters.length - 1 && (
           <div className="absolute inset-0 z-20 flex items-center justify-center bg-black/65 p-4 backdrop-blur-sm">
             <div className="w-full max-w-xl rounded-3xl border border-[#fff8eb]/20 bg-[#141210]/95 px-7 py-7 text-center shadow-2xl">
               <p className="font-mono text-xs font-semibold uppercase tracking-[0.22em] text-amber-300">
