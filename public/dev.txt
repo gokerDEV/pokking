@@ -1,5 +1,5 @@
-# trust.txt — https://trustthe.dev
-Spec: trust.txt/1
+# dev.txt — https://trustthe.dev
+Spec: dev.txt/1
 
 Domain: pokking.com
 Project: POKKING

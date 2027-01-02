@@ -120,3 +120,8 @@ When a user requests a new POKKING character:
 - Local stdio setup: `git clone https://github.com/gokerDEV/game && cd game && bun install && bun run mcp`
 - Programmatic HTTP JSON-RPC 2.0 handler: `import { handleMcpRequest } from "@goker/game/mcp"` (no public hosted HTTP endpoint is exposed yet).
 - Tools: `get_pokking_specs`, `get_character_template`, `get_character_schema`, `validate_character`, `render_character`, `render_animation`, `export_character_pack`, `create_geometric_character`, `validate_story_script`.
+
+## Provenance & Verification
+
+- Developer & build manifest: https://pokking.com/.well-known/dev.txt
+- Verify domain ↔ GitHub ownership: https://trustthe.dev/api/validate?domain=pokking.com
