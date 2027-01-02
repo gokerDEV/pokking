@@ -1,0 +1,16 @@
+# trust.txt — https://trustthe.dev
+Spec: trust.txt/1
+
+Domain: pokking.com
+Project: POKKING
+Organization: https://github.com/kodkafa
+Repository: https://github.com/gokerDEV/pokking
+
+Developer: https://github.com/gokerDEV
+
+Version: 2.0.0
+Branch: main
+Stack: React, Vite, TypeScript, Tailwind CSS, Canvas2D
+
+LLMs: https://pokking.com/llms.txt
+Contact: https://goker.dev
